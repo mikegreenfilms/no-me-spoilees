@@ -81,7 +81,7 @@ wss.on('connection', ws => {
     if (m.t === 'unir') {
       const cod = String(m.codigo || '').toUpperCase(), s = salas.get(cod); if (!s && cerradas.has(cod)) return manda(ws, { t: 'cerrada' }); if (!s) return manda(ws, { t: 'error', e: 'No existe esa sala. Fijate el código en la pantalla.' });
       const id = String(m.id || '').slice(0, 40); if (!id) return; const viejo = s.cels.get(id); if (viejo && viejo !== ws) { viejo.sala = null; viejo.close(); }
-      if (s.cels.size >= 16 && !viejo) return manda(ws, { t: 'error', e: 'La sala está llena.' });
+      if (s.cels.size >= 24 && !viejo) return manda(ws, { t: 'error', e: 'La sala está llena.' });
       ws.sala = s; ws.cid = id; s.cels.set(id, ws); manda(ws, { t: 'dentro', codigo: s.codigo }); manda(s.tv, { t: 'conecta', de: id }); return;
     }
     const s = ws.sala; if (!s) return;

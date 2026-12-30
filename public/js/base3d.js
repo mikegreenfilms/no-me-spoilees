@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { MOLDE, CLASES, pinta, accesorio, gemela, colorDe, sueltos } from './munecos.js';
 export { THREE };
 export const FICHAS = [
   { n: 'Popi', col: '#f0432e' }, { n: 'Doña Claqueta', col: '#ffb81c' }, { n: 'Rolo', col: '#ff8fcb' }, { n: 'Zapping', col: '#8a5cff' },
@@ -48,15 +49,20 @@ export async function ambiente(ren) {
 // ---- personajes ----
 export class Elenco {
   constructor(gltf, { trama = 5, env = 1.15, base = 0 } = {}) { this.g = gltf.scene; this.mat = conTrama(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .48, metalness: 0, envMapIntensity: env }), .5, trama, base); this.bor = contorno(); }
-  crear(i) { return new Ficha(this, i); }
+  crear(q) { return new Ficha(this, q); } // número de ficha, o un personaje a medida
 }
 export class Ficha {
-  constructor(el, i) {
-    this.i = i; this.raiz = new THREE.Group(); this.cuerpo = el.g.getObjectByName('p' + i).clone(true); this.cuerpo.position.set(0, 0, 0); this.raiz.add(this.cuerpo);
+  constructor(el, q) {
+    const look = this.look = typeof q === 'number' ? null : q, i = this.i = look ? look.f : q; this.col = colorDe(look, FICHAS[i].col); this.raiz = new THREE.Group(); this.cuerpo = el.g.getObjectByName('p' + i).clone(true); this.cuerpo.position.set(0, 0, 0); this.raiz.add(this.cuerpo);
     this.p = {}; const ms = []; this.cuerpo.traverse(o => { if (o.isMesh) ms.push(o); });
     for (const o of ms) { o.material = el.mat; o.castShadow = true; const b = new THREE.Mesh(o.geometry, el.bor); o.add(b); }
     for (const k of ['cuerpo', 'ojoI', 'ojoD', 'boca', 'brazoI', 'brazoD', 'piernaI', 'piernaD', 'extra']) { const o = this.cuerpo.getObjectByName(`p${i}_${k}`); if (o) { this.p[k] = o; o.userData.y = o.position.y; } }
+    if (look) this.viste(el, look);
     this.fase = Math.random() * 9; this.estado = 'quieto'; this.parp = 1 + Math.random() * 3; this.aplasta = 1; this.vy = 0;
+  }
+  viste(el, look) { // colores y accesorios
+    for (const [k, o] of Object.entries(this.p)) { if (k.startsWith('ojo') || k.startsWith('brazo') || k === 'boca') continue; const g = pinta(o.geometry, look, k.startsWith('pierna') ? 'pierna' : k); if (g !== o.geometry) { o.geometry = g; o.children.forEach(c => { if (c.isMesh && c.material === el.bor) c.geometry = g; }); } }
+    for (const k of CLASES) { if (!look[k]) continue; const g = accesorio(k, look[k][0], look[k][1], look.f, this.p), m = new THREE.Mesh(g, el.mat); m.castShadow = true; m.add(new THREE.Mesh(g, el.bor2 ||= contorno(.014))); const en = k === 'gorro' && MOLDE[look.f].tapa && this.p.extra || this.cuerpo; if (en !== this.cuerpo) m.position.copy(en.position).negate(); en.add(m); }
   }
   paso(t, dt) {
     const p = this.p, f = t * 3 + this.fase, e = this.estado; let bI = 0, bD = 0, pI = 0, pD = 0, salto = 0, giro = 0, boca = 1;
@@ -75,18 +81,32 @@ export class Ficha {
     this.cuerpo.scale.set(1 / Math.sqrt(a), a, 1 / Math.sqrt(a)); this.cuerpo.position.y = salto;
   }
 }
-// retrato 2D de cada ficha para las interfaces
-export function retratos(ren, elenco, env, px = 220) {
-  const esc = new THREE.Scene(); esc.environment = env; const l = new THREE.DirectionalLight('#fff', 2); l.position.set(-2, 3, 4); esc.add(l);
-  const cam = new THREE.PerspectiveCamera(26, 1, .1, 30); cam.position.set(0, 1.5, 4.7); cam.lookAt(0, .86, 0); const rt = new THREE.WebGLRenderTarget(px, px, { samples: 4, colorSpace: THREE.SRGBColorSpace }), out = [];
-  const buf = new Uint8Array(px * px * 4), viejo = ren.getRenderTarget(), ca = ren.getClearAlpha(); ren.setClearAlpha(0);
-  for (let i = 0; i < 8; i++) {
-    const f = elenco.crear(i); f.cuerpo.rotation.y = -.12; f.estado = 'fiesta'; for (let k = 0; k < 30; k++) f.paso(.4, .03); f.cuerpo.position.y = 0; for (const o of [f.p.ojoI, f.p.ojoD]) if (o) o.scale.y = 1; esc.add(f.raiz);
-    ren.setRenderTarget(rt); ren.clear(); ren.render(esc, cam); ren.readRenderTargetPixels(rt, 0, 0, px, px, buf); esc.remove(f.raiz);
+// retratos 2D para las interfaces: de cualquier ficha, personaje a medida o accesorio suelto. Se sacan una vez y se recuerdan.
+export class Fotos {
+  constructor(ren, elenco, env, px = 220) {
+    Object.assign(this, { ren, elenco, px, hechas: new Map() }); const e = this.esc = new THREE.Scene(); e.environment = env; const l = new THREE.DirectionalLight('#fff', 2); l.position.set(-2, 3, 4); e.add(l);
+    this.cam = new THREE.PerspectiveCamera(26, 1, .1, 30); this.rt = new THREE.WebGLRenderTarget(px, px, { samples: 4, colorSpace: THREE.SRGBColorSpace }); this.buf = new Uint8Array(px * px * 4);
+  }
+  de(q) { // número de ficha o look
+    const k = typeof q === 'number' ? q : JSON.stringify([q.f, q.c, q.d, q.z, ...CLASES.map(c => q[c] || 0)]); if (this.hechas.has(k)) return this.hechas.get(k); if (this.hechas.size > 120) this.hechas.clear();
+    const f = this.elenco.crear(q); f.cuerpo.rotation.y = -.12; f.estado = 'fiesta'; for (let k = 0; k < 30; k++) f.paso(.4, .03); f.cuerpo.position.y = 0; f.cuerpo.scale.setScalar(1); for (const o of [f.p.ojoI, f.p.ojoD]) if (o) o.scale.y = 1;
+    const alto = f.look?.gorro ? .27 : 0; this.cam.position.set(0, 1.5 + alto, 4.7 + alto * 2.2); this.cam.lookAt(0, .86 + alto * .8, 0); const u = this.saca(f.raiz); this.hechas.set(k, u); return u;
+  }
+  accesorio(k, id, color) {
+    const n = k + id + color; if (this.hechas.has(n)) return this.hechas.get(n); const g = accesorio(k, id, color, 0, sueltos), m = new THREE.Mesh(g, this.elenco.mat), G = new THREE.Group(); m.add(new THREE.Mesh(g, contorno(.016))); g.computeBoundingSphere(); const { center: c, radius: r } = g.boundingSphere; m.position.set(-c.x, -c.y, -c.z); G.add(m); G.rotation.set(.18, k === 'extra' && ['capa', 'alas', 'cohete'].includes(id) ? Math.PI + .35 : -.35, 0); G.scale.setScalar(1 / r); this.cam.position.set(0, 0, 5); this.cam.lookAt(0, 0, 0); const u = this.saca(G); g.dispose(); this.hechas.set(n, u); return u;
+  }
+  saca(o) {
+    const { ren, px, buf } = this, viejo = ren.getRenderTarget(), ca = ren.getClearAlpha(); this.esc.add(o); ren.setClearAlpha(0); ren.setRenderTarget(this.rt); ren.clear(); ren.render(this.esc, this.cam); ren.readRenderTargetPixels(this.rt, 0, 0, px, px, buf); this.esc.remove(o); ren.setRenderTarget(viejo); ren.setClearAlpha(ca);
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), im = x.createImageData(px, px);
     for (let y = 0; y < px; y++) im.data.set(buf.subarray((px - 1 - y) * px * 4, (px - y) * px * 4), y * px * 4); for (let k = 0; k < im.data.length; k += 4) { const a = im.data[k + 3] / 255; if (a > 0 && a < 1) for (let j = 0; j < 3; j++) im.data[k + j] = Math.min(255, im.data[k + j] / a); }
-    x.putImageData(im, 0, 0); out.push(c.toDataURL());
-  } ren.setRenderTarget(viejo); ren.setClearAlpha(ca); rt.dispose(); return out;
+    x.putImageData(im, 0, 0); return c.toDataURL();
+  }
+  todas() { return FICHAS.map((_, i) => this.de(i)); }
+}
+export const verDe = j => j.look || j.ficha, tinteDe = j => colorDe(j.look, FICHAS[j.ficha].col); // cómo se ve un jugador, sea de fábrica o a medida
+export function tarima() { // plataforma ilustrada donde posa la ficha
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.translate(256, 256); for (let i = 0; i < 24; i++) { x.fillStyle = i & 1 ? '#fff6e3' : '#ffb81c'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 256, i * Math.PI / 12, (i + 1) * Math.PI / 12); x.fill(); } x.lineWidth = 26; x.strokeStyle = '#14123a'; x.beginPath(); x.arc(0, 0, 243, 0, 7); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const la = new THREE.MeshStandardMaterial({ color: '#14123a', roughness: .5 }), tp = new THREE.MeshStandardMaterial({ map: t, roughness: .8, envMapIntensity: .7 }), m = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.6, .35, 48), [la, tp, la]); m.position.y = -.18; m.receiveShadow = true; return m;
 }
 
 // ---- dado: cubo redondeado con puntos dibujados ----

@@ -1,6 +1,6 @@
 // El mundo 3D de la pantalla grande: tablero horneado en Blender, fichas, dados con física, cámara y partículas.
 import * as C from '../vendor/cannon-es.js';
-import { THREE, Elenco, Reloj, E, glb, ruta, ambiente, amort, lerp, crearDado, retratos, NORMAL, FICHAS } from './base3d.js';
+import { THREE, Elenco, Reloj, E, glb, ruta, ambiente, amort, lerp, crearDado, Fotos, NORMAL } from './base3d.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -37,7 +37,7 @@ export class Mundo extends Reloj {
     for (const [x, c] of [[-17, '#ffd45c'], [17, '#ff8fcb'], [0, '#fff0c0']]) { const g = new THREE.CylinderGeometry(.35, x ? 4.4 : 3.4, 30, 40, 1, true); g.translate(0, -15, 0); const m = new THREE.Mesh(g, hm(c)); m.position.set(x, 27, x ? -8 : 0); m.userData.x = x; e.add(m); this.haces.push(m); }
     // trofeo
     this.trofeo = new THREE.Group(); tro.scene.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .28, envMapIntensity: 1.8 }); o.castShadow = true; } }); tro.scene.position.set(0, 0, 0); tro.scene.children.forEach(c => c.position.set(0, 0, 0)); this.trofeo.add(tro.scene); this.trofeo.position.y = T0.hCentro; this.trofeo.scale.setScalar(.92); e.add(this.trofeo);
-    this.elenco = new Elenco(fic, { trama: 5 * r.getPixelRatio() * .8, env: 2.2, base: .22 }); this.caras = retratos(r, this.elenco, this.env);
+    this.elenco = new Elenco(fic, { trama: 5 * r.getPixelRatio() * .8, env: 2.2, base: .22 }); this.fotos = new Fotos(r, this.elenco, this.env); this.fotos.todas();
     this.dados = [0, 1].map(() => { const d = crearDado(1.45, undefined, undefined, undefined, 2.4); d.visible = false; e.add(d); return d; });
     // aro que marca de quién es el turno
     this.aro = new THREE.Mesh(new THREE.TorusGeometry(.78, .075, 10, 40), new THREE.MeshBasicMaterial({ color: '#fff' })); this.aro.rotation.x = Math.PI / 2; this.aro.visible = false; e.add(this.aro);
@@ -53,7 +53,7 @@ export class Mundo extends Reloj {
     for (const c of this.cel) if (c && (c.v || c.d)) { c.v += (-c.d * 190 - c.v * 11) * dt; c.d += c.v * dt; if (Math.abs(c.d) < .002 && Math.abs(c.v) < .02) c.d = c.v = 0; c.o.position.y = c.y + c.d; }
     for (const f of this.fichas.values()) { f.paso(t, dt); if (!f.volando) { const q = f.casa; f.raiz.position.x = amort(f.raiz.position.x, q.x, 9, dt); f.raiz.position.z = amort(f.raiz.position.z, q.z, 9, dt); f.raiz.position.y = q.y + (this.cel[f.celda]?.d || 0); f.raiz.scale.setScalar(amort(f.raiz.scale.x, q.e, 9, dt)); } f.raiz.rotation.y = amort(f.raiz.rotation.y, f.rumbo || 0, 8, dt); }
     for (const f of this.fichas.values()) if (f.tag) { const p = f.raiz.position, k = f.raiz.scale.x; f.tag.visible = this.desfile || this.activa === f; f.tag.position.set(p.x, p.y + (this.desfile ? 1.95 : 3) * k, p.z); f.tag.scale.set(f.tag.userData.a * (this.desfile ? .62 : .8), this.desfile ? .62 : .8, 1).multiplyScalar(this.desfile ? 1.25 : 1); }
-    const A = this.activa; this.aro.visible = this.flecha.visible = !!A && !A.volando; if (A) { const p = A.raiz.position, k = A.raiz.scale.x; this.aro.position.set(p.x, p.y + .06, p.z); this.aro.scale.setScalar(k * (1 + Math.sin(t * 5) * .08)); this.flecha.position.set(p.x, p.y + 2.35 * k + Math.sin(t * 5) * .15, p.z); this.flecha.rotation.y = t * 3; this.aro.material.color.set(FICHAS[A.i].col).multiplyScalar(1.5); }
+    const A = this.activa; this.aro.visible = this.flecha.visible = !!A && !A.volando; if (A) { const p = A.raiz.position, k = A.raiz.scale.x; this.aro.position.set(p.x, p.y + .06, p.z); this.aro.scale.setScalar(k * (1 + Math.sin(t * 5) * .08)); this.flecha.position.set(p.x, p.y + 2.35 * k + Math.sin(t * 5) * .15, p.z); this.flecha.rotation.y = t * 3; this.aro.material.color.set(A.col).multiplyScalar(1.5); }
     const col = this._c ||= new THREE.Color(); for (let i = 0; i < this.focos.count; i++) { const on = (i + Math.floor(t * 5)) % 3 === 0 || this.fiesta && Math.random() < .5; this.focos.setColorAt(i, on ? col.setRGB(4.5, 3.3, 1.7) : col.setRGB(1.1, .6, .25)); } this.focos.instanceColor.needsUpdate = true;
     this.haces.forEach((h, i) => { h.rotation.z = Math.sin(t * .35 + i * 2) * .22 + (h.userData.x ? -Math.sign(h.userData.x) * -.35 : 0); h.rotation.x = Math.cos(t * .27 + i) * .16; h.material.uniforms.a.value = (this.fiesta ? .3 : .13) * (h.userData.x ? 1 : .4); });
     this.trofeo.rotation.y = t * .6; this.trofeo.position.y = this.trofeoY ?? this.T.hCentro + .12 + Math.sin(t * 1.6) * .1;
@@ -74,13 +74,13 @@ export class Mundo extends Reloj {
   // ---------- fichas ----------
   centro(i) { const c = this.T.celdas[i]; return c ? V(c.x, c.h, -c.y) : V(0, this.T.hCentro, 0); }
   acomodar(i) { // reparte a los que comparten casilla
-    if (this.desfile) { const g = [...this.fichas.values()], n = g.length, d = Math.min(4, 18 / Math.max(1, n - 1)); g.forEach((f, k) => f.casa = { x: 2.6 + (k - (n - 1) / 2) * d, z: 12.4, y: .55, e: n > 5 ? 1.9 : 2.6 }); return; } // en la sala de espera posan en fila, bien grandes
+    if (this.desfile) { const g = [...this.fichas.values()], n = g.length, at = n > 8 ? n >> 1 : 0; g.forEach((f, k) => { const fila = k < at ? 1 : 0, m = at ? fila ? at : n - at : n, i = fila ? k : k - at, d = Math.min(4, 18 / Math.max(1, m - 1)); f.casa = { x: 2.6 + (i - (m - 1) / 2) * d, z: fila ? 8.4 : 12.4, y: fila ? 2.5 : .55, e: at ? 1.6 : n > 5 ? 1.9 : 2.6 }; }); return; } // en la sala de espera posan en fila, bien grandes
     const g = [...this.fichas.values()].filter(f => f.celda === i && !f.volando), n = g.length, c = this.T.celdas[i], a = c ? -c.a : 0, b = this.centro(i);
-    g.forEach((f, k) => { let u = 0, w = 0, e = i ? 1.12 : .8; const col = i === 0 ? 4 : n > 4 ? 3 : 2; if (n > 1) { const fil = Math.ceil(n / col), enF = Math.min(col, n - Math.floor(k / col) * col); u = ((k % col) - (enF - 1) / 2) * (i ? 1.75 / col : 1.02); w = (Math.floor(k / col) - (fil - 1) / 2) * (i ? 1.9 / Math.max(2, fil) : 1.15); e = i ? (n > 4 ? .5 : .7) : .7; }
+    g.forEach((f, k) => { let u = 0, w = 0, e = i ? 1.12 : .8; const col = i === 0 ? n > 8 ? 6 : 4 : n > 9 ? 4 : n > 4 ? 3 : 2; if (n > 1) { const fil = Math.ceil(n / col), enF = Math.min(col, n - Math.floor(k / col) * col); u = ((k % col) - (enF - 1) / 2) * (i ? 1.75 / col : 1.02); if (!i && n > 8) u *= .68; w = (Math.floor(k / col) - (fil - 1) / 2) * (i ? 1.9 / Math.max(2, fil) : fil > 2 ? .82 : 1.15); e = i ? n > 9 ? .4 : n > 4 ? .5 : .7 : n > 8 ? .52 : .7; }
       f.casa = { x: b.x + u * Math.cos(a) + w * Math.sin(a), z: b.z - u * Math.sin(a) + w * Math.cos(a), y: b.y, e }; });
   }
-  async entra(id, ficha, celda = 0, nombre = '') {
-    this.saca(id); const f = this.elenco.crear(ficha); if (nombre) { f.tag = this.etiqueta(nombre, FICHAS[ficha].col); this.e.add(f.tag); } f.celda = celda; f.casa = { x: 0, y: 0, z: 0, e: .66 }; f.volando = false; this.fichas.set(id, f); this.acomodar(celda); const q = f.casa; f.volando = true; f.estado = 'aire'; f.raiz.scale.setScalar(q.e); this.e.add(f.raiz);
+  async entra(id, quien, celda = 0, nombre = '') {
+    this.saca(id); const f = this.elenco.crear(quien); if (nombre) { f.tag = this.etiqueta(nombre, f.col); this.e.add(f.tag); } f.celda = celda; f.casa = { x: 0, y: 0, z: 0, e: .66 }; f.volando = false; this.fichas.set(id, f); this.acomodar(celda); const q = f.casa; f.volando = true; f.estado = 'aire'; f.raiz.scale.setScalar(q.e); this.e.add(f.raiz);
     await this.anim(.75, k => f.raiz.position.set(q.x, q.y + 14 * (1 - k), q.z), t => t * t); f.volando = false; f.estado = 'quieto'; f.vy = -9; if (!this.desfile) this.golpe(celda, 1.2); this.estallar(f.raiz.position, 'estrella', 14); son('cae'); this.acomodar(celda);
   }
   saca(id) { const f = this.fichas.get(id); if (!f) return; this.e.remove(f.raiz); if (f.tag) { this.e.remove(f.tag); f.tag.material.map.dispose(); f.tag.material.dispose(); } this.fichas.delete(id); if (this.activa === f) this.activa = null; this.acomodar(f.celda); }

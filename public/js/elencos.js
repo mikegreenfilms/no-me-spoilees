@@ -46,7 +46,44 @@ Hombres de negro|1997|Will Smith,Tommy Lee Jones,Rip Torn|Martin Lawrence,Jeff G
 El cisne negro|2010|Natalie Portman,Mila Kunis,Vincent Cassel,Winona Ryder|Keira Knightley,Scarlett Johansson,Penélope Cruz
 Crepúsculo|2008|Kristen Stewart,Robert Pattinson,Taylor Lautner,Anna Kendrick|Ian Somerhalder,Zac Efron,Nina Dobrev
 Los juegos del hambre|2012|Jennifer Lawrence,Josh Hutcherson,Liam Hemsworth,Woody Harrelson,Elizabeth Banks|Shailene Woodley,Chris Hemsworth,Emma Watson
-¿Qué pasó ayer?|2009|Bradley Cooper,Ed Helms,Zach Galifianakis,Ken Jeong|Will Ferrell,Jonah Hill,Owen Wilson`.split('\n').map(l => { const [t, y, si, no] = l.split('|'); return { t, y: +y, si: si.split(','), no: no.split(',') }; });
+¿Qué pasó ayer?|2009|Bradley Cooper,Ed Helms,Zach Galifianakis,Ken Jeong|Will Ferrell,Jonah Hill,Owen Wilson
+The Office|2005|Steve Carell,Rainn Wilson,John Krasinski,Jenna Fischer,Mindy Kaling|Seth Rogen,Jason Segel,Tina Fey
+The Big Bang Theory|2007|Jim Parsons,Kaley Cuoco,Johnny Galecki,Simon Helberg,Kunal Nayyar|Neil Patrick Harris,Alyson Hannigan,Michael Cera
+How I Met Your Mother|2005|Josh Radnor,Neil Patrick Harris,Jason Segel,Alyson Hannigan,Cobie Smulders|Jim Parsons,Matthew Perry,Kaley Cuoco
+Lost|2004|Matthew Fox,Evangeline Lilly,Josh Holloway,Terry O'Quinn,Jorge Garcia|Wentworth Miller,Kiefer Sutherland,Hugh Jackman
+Grey's Anatomy|2005|Ellen Pompeo,Patrick Dempsey,Sandra Oh,Katherine Heigl,Justin Chambers|Hugh Laurie,George Clooney,Olivia Wilde
+Dr. House|2004|Hugh Laurie,Lisa Edelstein,Omar Epps,Robert Sean Leonard,Olivia Wilde|Patrick Dempsey,Noah Wyle,Ellen Pompeo
+The Walking Dead|2010|Andrew Lincoln,Norman Reedus,Lauren Cohan,Danai Gurira,Jeffrey Dean Morgan|Pedro Pascal,Woody Harrelson,Milla Jovovich
+Peaky Blinders|2013|Cillian Murphy,Paul Anderson,Tom Hardy,Sophie Rundle|Jude Law,Travis Fimmel,Benedict Cumberbatch
+Vikingos|2013|Travis Fimmel,Katheryn Winnick,Gustaf Skarsgård,Alexander Ludwig|Kit Harington,Alexander Skarsgård,Chris Hemsworth
+The Boys|2019|Karl Urban,Jack Quaid,Antony Starr,Erin Moriarty|Chris Evans,Ryan Reynolds,Henry Cavill
+Cobra Kai|2018|Ralph Macchio,William Zabka,Xolo Maridueña,Martin Kove|Jean-Claude Van Damme,Rob Lowe,Joe Keery
+Prison Break|2005|Wentworth Miller,Dominic Purcell,Sarah Wayne Callies,Amaury Nolasco|Kiefer Sutherland,Josh Holloway,Evangeline Lilly
+Merlina|2022|Jenna Ortega,Emma Myers,Catherine Zeta-Jones,Christina Ricci|Winona Ryder,Anya Taylor-Joy,Helena Bonham Carter
+Dexter|2006|Michael C. Hall,Jennifer Carpenter,Julie Benz,David Zayas|Bryan Cranston,Jon Hamm,Hugh Laurie
+The Witcher|2019|Henry Cavill,Anya Chalotra,Freya Allan,Joey Batey|Kit Harington,Emilia Clarke,Orlando Bloom
+The Last of Us|2023|Pedro Pascal,Bella Ramsey,Gabriel Luna,Anna Torv|Norman Reedus,Oscar Isaac,Maisie Williams
+The Mandalorian|2019|Pedro Pascal,Carl Weathers,Gina Carano,Giancarlo Esposito|Ewan McGregor,Oscar Isaac,Jason Momoa
+Casados con hijos|2005|Guillermo Francella,Florencia Peña,Luisana Lopilato,Darío Lopilato|Adrián Suar,Ricardo Darín,Natalia Oreiro
+Los simuladores|2002|Federico D'Elía,Alejandro Fiore,Diego Peretti,Martín Seefeld|Ricardo Darín,Leonardo Sbaraglia,Guillermo Francella
+¡Huye!|2017|Daniel Kaluuya,Allison Williams,Catherine Keener,Bradley Whitford|Michael B. Jordan,Toni Collette,Lupita Nyong'o
+El silencio de los inocentes|1991|Jodie Foster,Anthony Hopkins,Scott Glenn,Ted Levine|Sigourney Weaver,Jack Nicholson,Julianne Moore
+Scream|1996|Neve Campbell,Courteney Cox,David Arquette,Drew Barrymore,Matthew Lillard|Sarah Michelle Gellar,Jennifer Love Hewitt,Winona Ryder
+Sexto sentido|1999|Bruce Willis,Haley Joel Osment,Toni Collette,Olivia Williams|Nicole Kidman,Jude Law,Mel Gibson
+El conjuro|2013|Vera Farmiga,Patrick Wilson,Lili Taylor,Ron Livingston|Toni Collette,Ethan Hawke,Rose Byrne
+Alien: El octavo pasajero|1979|Sigourney Weaver,Ian Holm,John Hurt,Tom Skerritt|Harrison Ford,Bill Paxton,Jamie Lee Curtis
+Toy Story (voces en inglés)|1995|Tom Hanks,Tim Allen,Don Rickles,Wallace Shawn|Billy Crystal,Robin Williams,Eddie Murphy
+El rey león (voces en inglés)|1994|James Earl Jones,Jeremy Irons,Matthew Broderick,Whoopi Goldberg,Nathan Lane|Eddie Murphy,Robin Williams,Morgan Freeman
+Frozen (voces en inglés)|2013|Kristen Bell,Idina Menzel,Josh Gad,Jonathan Groff|Mandy Moore,Anne Hathaway,Zachary Levi
+Los increíbles (voces en inglés)|2004|Craig T. Nelson,Holly Hunter,Samuel L. Jackson,Jason Lee|Tom Hanks,Will Smith,Steve Carell
+Monsters, Inc. (voces en inglés)|2001|John Goodman,Billy Crystal,Steve Buscemi,Jennifer Tilly|Tom Hanks,Tim Allen,Danny DeVito
+Intensamente (voces en inglés)|2015|Amy Poehler,Bill Hader,Mindy Kaling,Lewis Black|Tina Fey,Kristen Wiig,Will Ferrell
+Shrek (voces en inglés)|2001|Mike Myers,Eddie Murphy,Cameron Diaz,John Lithgow|Robin Williams,Antonio Banderas,Adam Sandler
+Madagascar (voces en inglés)|2005|Ben Stiller,Chris Rock,David Schwimmer,Jada Pinkett Smith|Eddie Murphy,Jack Black,Will Smith
+Kung Fu Panda (voces en inglés)|2008|Jack Black,Angelina Jolie,Dustin Hoffman,Seth Rogen,Lucy Liu|Ben Stiller,Scarlett Johansson,Owen Wilson
+Mi villano favorito (voces en inglés)|2010|Steve Carell,Jason Segel,Russell Brand,Kristen Wiig,Miranda Cosgrove|Will Ferrell,Jack Black,Tina Fey
+La era de hielo (voces en inglés)|2002|Ray Romano,John Leguizamo,Denis Leary,Jack Black|Ben Stiller,Billy Crystal,Eddie Murphy
+Los Simpson (voces en inglés)|1989|Dan Castellaneta,Julie Kavner,Nancy Cartwright,Yeardley Smith,Hank Azaria,Harry Shearer|Seth MacFarlane,Trey Parker,Matt Groening`.split('\n').map(l => { const [t, y, si, no] = l.split('|'); return { t, y: +y, si: si.split(','), no: no.split(',') }; });
 
 // Fotos libres de Wikipedia, pedidas en el momento. Devuelve [{ n, img, autor }] o null si falta alguna.
 const PAGINA = { 'Chris Evans': 'Chris Evans (actor)', 'Oscar Martínez': 'Oscar Martínez (actor)' };
@@ -88,7 +125,12 @@ trajes|El padrino|1972|Le haré una oferta que no podrá rechazar.|I'm gonna mak
 accion|Terminator 2: El juicio final|1991|Hasta la vista, baby.|Hasta la vista, baby.|LRxaXmXvjnU/1|LRxaXmXvjnU@0.6 ExkqEmLUtnU@0.45 D9HSPW6lMHM@0.5
 felices|Titanic|1997|¡Soy el rey del mundo!|I'm the king of the world!|RGYLarfJcmg/2|RGYLarfJcmg@0.6 hQauP3VizI0@0.6 wcWVEShaGGo@0.6
 felices|Forrest Gump|1994|¡Corré, Forrest! ¡Corré!|Run, Forrest! Run!|bSMxl1V8FSg/2|bSMxl1V8FSg@40s
-animadas|Toy Story|1995|¡Al infinito y más allá!|To infinity and beyond!|2VSYmGSJtCA/1|2VSYmGSJtCA@0.4 LdMb9D9WF5k@0.5`.split('\n').map(l => { const [g, t, y, f, o, img, c] = l.split('|'); return { g, t, y: +y, f, o, img, clips: c.split(' ').map(x => { const [yt, m] = x.split('@'); return { yt, ...(m.endsWith('s') ? { seg: parseInt(m) } : { en: +m }) }; }) }; });
+animadas|Toy Story|1995|¡Al infinito y más allá!|To infinity and beyond!|2VSYmGSJtCA/1|2VSYmGSJtCA@0.4 LdMb9D9WF5k@0.5
+gritos|Breaking Bad|2008|Yo soy el que golpea la puerta.|I am the one who knocks!|Ca3kPemW2CE/2|Ca3kPemW2CE@0.8 fYrCQRFcGIk@0.8 wMEq1mGpP5A@0.8
+serie|Friends|1994|¡Estábamos en un descanso!|We were on a break!|PtGjUQpAppo/2|8TqodwcyHQk@0.5 PtGjUQpAppo@0.6
+espadas|Game of Thrones|2011|Se acerca el invierno.|Winter is coming.|0IMvJmwvbhA/2|3RDwECrNm7E@0.5 0IMvJmwvbhA@0.85
+serie|Stranger Things|2016|Los amigos no mienten.|Friends don't lie.|H-0uZ10e0MI/2|H-0uZ10e0MI@0.5 639vAfjGzak@0.5
+espacio|The Mandalorian|2019|Este es el camino.|This is the way.|ySuI54relpo/2|D7YaaNfW8jk@0.5 ySuI54relpo@0.5`.split('\n').map(l => { const [g, t, y, f, o, img, c] = l.split('|'); return { g, t, y: +y, f, o, img, clips: c.split(' ').map(x => { const [yt, m] = x.split('@'); return { yt, ...(m.endsWith('s') ? { seg: parseInt(m) } : { en: +m }) }; }) }; });
 // Escenas que solo están para confundir
 export const PARECIDAS = `guerra|La caída del halcón negro|0FC9jmh8eO8/1;espadas|Game of Thrones|KPLWWIOCOOQ/2;espacio|Star Wars|1g3_CFmnU7k/3;espacio|Avatar|5PSNL1qE6VY/2;terror|Psicosis|Wz719b9QUqY/2;terror|¡Huye!|DzfpyUB60YY/3;terror|El silencio de los inocentes|W6Mm8Sbe__o/3;gritos|Whiplash|7d_jQycdQGo/2;gritos|Breaking Bad|HhesaQXLuRY/2;super|Guasón|zAGVQLHvwOY/2;super|Deadpool|ONHBaC-pfsk/3;trajes|El origen|YoHD9XEInc0/1;trajes|El gran hotel Budapest|1Fg5iWmQjwk/2;trajes|Oppenheimer|uYPbbksJxIg/1;trajes|Pulp Fiction|s7EdQ4FqbhY/3;accion|John Wick|2AUmvWm5ZDQ/2;accion|Matrix|vKQi3bBA1y8/2;accion|Mad Max: Furia en el camino|hEJnMQG9ev8/3;accion|Kill Bill|7kSuas6mRpk/2;felices|La La Land|0pdqf4P9MB8/3;felices|Duna|8g18jFHCLXk/1;felices|¿Qué pasó ayer?|tcdUhdOlz9M/1;felices|The Truman Show|dlnmQbPGuls/2;animadas|Shrek|CwXOrWvPBPk/2;animadas|Buscando a Nemo|wZdpNglLbt8/3;animadas|El rey león|4sj1MT05lAA/2;animadas|Monsters, Inc.|CGbgaHoapFM/3;animadas|Ratatouille|NgsQ8mVkN8w/2;animadas|Up: Una aventura de altura|ORFWdXl_zJ4/2;animadas|Frozen|TbQm5doF_Uc/2`.split(';').map(l => { const [g, t, img] = l.split('|'); return { g, t, img }; });
 export const cuadro = img => `/api/cuadro/${img}?g=1`;

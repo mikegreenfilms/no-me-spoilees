@@ -1,6 +1,6 @@
 // Modo desarrollador: jugar cualquier casilla al toque, sin dado ni partida. Usa los mismos desafíos y reglas que el juego real.
-import { G, mundo, FICHAS, avance, turno, caer, pendientes, corten, puedeVideo, sumar, seguir, terminar, BOTS, cine, media, pausa, golpe, locutor, estado, pintar, todosEsperan, cancelar, rivales, esc, azar } from './pantalla.js';
-import { DICHOS } from './elencos.js'; import { TIPOS, TABLERO } from './casillas.js'; import { icono } from './iconos.js'; import { apura } from './tiempo.js'; import { activarSonido, silenciar, musicaOn, son } from './sonido.js';
+import { G, mundo, avance, turno, caer, pendientes, corten, puedeVideo, sumar, seguir, terminar, BOTS, cine, media, pausa, golpe, locutor, estado, pintar, todosEsperan, cancelar, rivales, esc, azar } from './pantalla.js';
+import { verDe, tinteDe } from './base3d.js'; import { DICHOS } from './elencos.js'; import { TIPOS, TABLERO } from './casillas.js'; import { icono } from './iconos.js'; import { apura } from './tiempo.js'; import { activarSonido, silenciar, musicaOn, son } from './sonido.js';
 const $ = s => document.querySelector(s), panel = $('#dev'), barra = $('#devBar');
 const GRUPOS = [['desafio', 'Desafíos'], ['castigo', 'Castigos'], ['premio', 'Premios']], LISTA = Object.keys(TIPOS).filter(t => t !== 'salida');
 const NOTAS = 'nms-notas-dev'; let notas = {}; try { notas = JSON.parse(localStorage.getItem(NOTAS)) || {}; } catch {}
@@ -60,7 +60,7 @@ let informe = '';
 let av; function aviso(t) { const e = $('#devAviso'); if (!e) return; e.textContent = t; clearTimeout(av); av = window.setTimeout(() => e.textContent = '', 5000); }
 function jugadores() {
   const H = humanos(), e = $('#devQuien'); if (!e) return; if (quien !== 'turnos' && !H.some(j => j.id === quien)) quien = 'turnos';
-  e.innerHTML = H.length > 1 ? `<span>Juega</span><button data-q="turnos" aria-pressed="${quien === 'turnos'}">Una vez cada uno</button>${H.map(j => `<button data-q="${esc(j.id)}" aria-pressed="${quien === j.id}"><img src="${mundo.caras[j.ficha]}" style="--col:${FICHAS[j.ficha].col}" alt="">${esc(j.nombre)}</button>`).join('')}` : H.length ? `<span>Juega ${esc(H[0].nombre)}, con bots de relleno</span>` : '<span>No hay celulares conectados</span>';
+  e.innerHTML = H.length > 1 ? `<span>Juega</span><button data-q="turnos" aria-pressed="${quien === 'turnos'}">Una vez cada uno</button>${H.map(j => `<button data-q="${esc(j.id)}" aria-pressed="${quien === j.id}"><img src="${mundo.fotos.de(verDe(j))}" style="--col:${tinteDe(j)}" alt="">${esc(j.nombre)}</button>`).join('')}` : H.length ? `<span>Juega ${esc(H[0].nombre)}, con bots de relleno</span>` : '<span>No hay celulares conectados</span>';
   const c = $('#codigo').textContent; $('#devSala').textContent = G.solo ? '' : `Sala ${c}. Todavía se pueden sumar celulares.`;
 }
 function libreta() {
