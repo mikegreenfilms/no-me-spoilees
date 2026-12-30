@@ -54,7 +54,7 @@ Lost|2004|Matthew Fox,Evangeline Lilly,Josh Holloway,Terry O'Quinn,Jorge Garcia|
 Grey's Anatomy|2005|Ellen Pompeo,Patrick Dempsey,Sandra Oh,Katherine Heigl,Justin Chambers|Hugh Laurie,George Clooney,Olivia Wilde
 Dr. House|2004|Hugh Laurie,Lisa Edelstein,Omar Epps,Robert Sean Leonard,Olivia Wilde|Patrick Dempsey,Noah Wyle,Ellen Pompeo
 The Walking Dead|2010|Andrew Lincoln,Norman Reedus,Lauren Cohan,Danai Gurira,Jeffrey Dean Morgan|Pedro Pascal,Woody Harrelson,Milla Jovovich
-Peaky Blinders|2013|Cillian Murphy,Paul Anderson,Tom Hardy,Sophie Rundle|Jude Law,Travis Fimmel,Benedict Cumberbatch
+Peaky Blinders|2013|Cillian Murphy,Tom Hardy,Adrien Brody,Anya Taylor-Joy|Jude Law,Travis Fimmel,Benedict Cumberbatch
 Vikingos|2013|Travis Fimmel,Katheryn Winnick,Gustaf Skarsgård,Alexander Ludwig|Kit Harington,Alexander Skarsgård,Chris Hemsworth
 The Boys|2019|Karl Urban,Jack Quaid,Antony Starr,Erin Moriarty|Chris Evans,Ryan Reynolds,Henry Cavill
 Cobra Kai|2018|Ralph Macchio,William Zabka,Xolo Maridueña,Martin Kove|Jean-Claude Van Damme,Rob Lowe,Joe Keery
@@ -64,8 +64,7 @@ Dexter|2006|Michael C. Hall,Jennifer Carpenter,Julie Benz,David Zayas|Bryan Cran
 The Witcher|2019|Henry Cavill,Anya Chalotra,Freya Allan,Joey Batey|Kit Harington,Emilia Clarke,Orlando Bloom
 The Last of Us|2023|Pedro Pascal,Bella Ramsey,Gabriel Luna,Anna Torv|Norman Reedus,Oscar Isaac,Maisie Williams
 The Mandalorian|2019|Pedro Pascal,Carl Weathers,Gina Carano,Giancarlo Esposito|Ewan McGregor,Oscar Isaac,Jason Momoa
-Casados con hijos|2005|Guillermo Francella,Florencia Peña,Luisana Lopilato,Darío Lopilato|Adrián Suar,Ricardo Darín,Natalia Oreiro
-Los simuladores|2002|Federico D'Elía,Alejandro Fiore,Diego Peretti,Martín Seefeld|Ricardo Darín,Leonardo Sbaraglia,Guillermo Francella
+Casados con hijos|2005|Guillermo Francella,Florencia Peña,Luisana Lopilato|Adrián Suar,Ricardo Darín,Natalia Oreiro
 ¡Huye!|2017|Daniel Kaluuya,Allison Williams,Catherine Keener,Bradley Whitford|Michael B. Jordan,Toni Collette,Lupita Nyong'o
 El silencio de los inocentes|1991|Jodie Foster,Anthony Hopkins,Scott Glenn,Ted Levine|Sigourney Weaver,Jack Nicholson,Julianne Moore
 Scream|1996|Neve Campbell,Courteney Cox,David Arquette,Drew Barrymore,Matthew Lillard|Sarah Michelle Gellar,Jennifer Love Hewitt,Winona Ryder
@@ -108,28 +107,28 @@ espadas|300|2006|¡Esto es Esparta!|This is Sparta!|5yvX3G-b78g/2|G7AinOjDiNQ@0.
 espadas|Corazón valiente|1995|Podrán quitarnos la vida, pero jamás nos quitarán la libertad.|They may take our lives, but they'll never take our freedom!|MP53yPdcQoI/2|MP53yPdcQoI@0.8 Pw93KtPCqdA@0.8 G4Ym9zokSZo@0.75
 espadas|El señor de los anillos: La comunidad del anillo|2001|¡No puedes pasar!|You shall not pass!|3bReJswiMGM/1|3bReJswiMGM@55s
 espadas|El Imperio contraataca|1980|No. Yo soy tu padre.|No, I am your father.|m1q2lgZNc4U/1|m1q2lgZNc4U@150s
-espacio|Apolo 13|1995|Houston, tenemos un problema.|Houston, we have a problem.|C3J1AO9z0tA/3|C3J1AO9z0tA@0.5 YwG4F-16Tno@0.5 2KK9EPEVVhk@0.5
+espacio|Apolo 13|1995|Houston, tenemos un problema.|Houston, we have a problem.|C3J1AO9z0tA/3|C3J1AO9z0tA@0.5 YwG4F-16Tno@0.5
 espacio|2001: Odisea del espacio|1968|Lo siento, Dave. Me temo que no puedo hacerlo.|I'm sorry, Dave. I'm afraid I can't do that.|ARJ8cAGm6JE/1|ARJ8cAGm6JE@0.35
-espacio|Interestelar|2014|—No es posible. —No, es necesario.|It's not possible. No, it's necessary.|qsxmYkX2rns/1|qsxmYkX2rns@0.18 IMJRhnmKzQ0@0.25
+espacio|Interestelar|2014|—No es posible. —No, es necesario.|It's not possible. No, it's necessary.|qsxmYkX2rns/1|qsxmYkX2rns@0.18
 terror|El resplandor|1980|¡Aquí está Johnny!|Here's Johnny!|WDpipB4yehk/3|WDpipB4yehk@0.75 d1Zij68dJ_0@0.7 d-ABIIZV3vA@0.75
-terror|Sexto sentido|1999|Veo gente muerta.|I see dead people.|dsNjQhyvRnU/2|PWHsIOfMcg4@0.5 dsNjQhyvRnU@0.5 ZSNyiSetZ8Y@0.5
-terror|El exorcista|1973|¡El poder de Cristo te obliga!|The power of Christ compels you!|lpyg94OzHK0/2|lpyg94OzHK0@0.5 tDNCkcC47eQ@0.5
+terror|Sexto sentido|1999|Veo gente muerta.|I see dead people.|dsNjQhyvRnU/2|ZSNyiSetZ8Y@0.5
+terror|El exorcista|1973|¡El poder de Cristo te obliga!|The power of Christ compels you!|lpyg94OzHK0/2|lpyg94OzHK0@0.5
 gritos|Cuestión de honor|1992|¡No puedes con la verdad!|You can't handle the truth!|9FnO3igOkOk/1|9FnO3igOkOk@35s
 gritos|Jerry Maguire|1996|¡Muéstrame el dinero!|Show me the money!|FFrag8ll85w/1|FFrag8ll85w@90s
 gritos|Búsqueda implacable|2008|Voy a buscarte, voy a encontrarte y voy a matarte.|I will look for you, I will find you, and I will kill you.|jZOywn1qArI/2|jZOywn1qArI@0.7
 super|Batman: El caballero de la noche|2008|¿Por qué tan serio?|Why so serious?|TC_gixd1ZP0/2|TC_gixd1ZP0@60s
 super|Iron Man|2008|La verdad es que… yo soy Iron Man.|The truth is… I am Iron Man.|FRIUhO4MdGU/3|FRIUhO4MdGU@0.92 aNNdVZ-mVy4@0.9 tjTrFo-bITU@0.9
-super|El Hombre Araña|2002|Un gran poder conlleva una gran responsabilidad.|With great power comes great responsibility.|9ZITJouEeY8/2|9ZITJouEeY8@0.6 guuYU74wU70@0.7 E04cOwWVPbE@0.7
+super|El Hombre Araña|2002|Un gran poder conlleva una gran responsabilidad.|With great power comes great responsibility.|9ZITJouEeY8/2|9ZITJouEeY8@0.6 guuYU74wU70@0.7
 super|Avengers: Endgame|2019|¡Avengers… unidos!|Avengers… assemble.|VjPMsdMmAAQ/1|VjPMsdMmAAQ@0.27 cT9mxZUQ2JM@0.3
 trajes|El padrino|1972|Le haré una oferta que no podrá rechazar.|I'm gonna make him an offer he can't refuse.|zsQwtcuomo4/2|zsQwtcuomo4@0.6 khJN0D-obEY@0.5 jPMWw4S0IEM@0.7
 accion|Terminator 2: El juicio final|1991|Hasta la vista, baby.|Hasta la vista, baby.|LRxaXmXvjnU/1|LRxaXmXvjnU@0.6 ExkqEmLUtnU@0.45 D9HSPW6lMHM@0.5
 felices|Titanic|1997|¡Soy el rey del mundo!|I'm the king of the world!|RGYLarfJcmg/2|RGYLarfJcmg@0.6 hQauP3VizI0@0.6 wcWVEShaGGo@0.6
 felices|Forrest Gump|1994|¡Corré, Forrest! ¡Corré!|Run, Forrest! Run!|bSMxl1V8FSg/2|bSMxl1V8FSg@40s
-animadas|Toy Story|1995|¡Al infinito y más allá!|To infinity and beyond!|2VSYmGSJtCA/1|2VSYmGSJtCA@0.4 LdMb9D9WF5k@0.5
+animadas|Toy Story|1995|¡Al infinito y más allá!|To infinity and beyond!|2VSYmGSJtCA/1|LdMb9D9WF5k@0.5
 gritos|Breaking Bad|2008|Yo soy el que golpea la puerta.|I am the one who knocks!|Ca3kPemW2CE/2|Ca3kPemW2CE@0.8 fYrCQRFcGIk@0.8 wMEq1mGpP5A@0.8
 serie|Friends|1994|¡Estábamos en un descanso!|We were on a break!|PtGjUQpAppo/2|8TqodwcyHQk@0.5 PtGjUQpAppo@0.6
 espadas|Game of Thrones|2011|Se acerca el invierno.|Winter is coming.|0IMvJmwvbhA/2|3RDwECrNm7E@0.5 0IMvJmwvbhA@0.85
-serie|Stranger Things|2016|Los amigos no mienten.|Friends don't lie.|H-0uZ10e0MI/2|H-0uZ10e0MI@0.5 639vAfjGzak@0.5
+serie|Stranger Things|2016|Los amigos no mienten.|Friends don't lie.|H-0uZ10e0MI/2|H-0uZ10e0MI@0.5
 espacio|The Mandalorian|2019|Este es el camino.|This is the way.|ySuI54relpo/2|D7YaaNfW8jk@0.5 ySuI54relpo@0.5`.split('\n').map(l => { const [g, t, y, f, o, img, c] = l.split('|'); return { g, t, y: +y, f, o, img, clips: c.split(' ').map(x => { const [yt, m] = x.split('@'); return { yt, ...(m.endsWith('s') ? { seg: parseInt(m) } : { en: +m }) }; }) }; });
 // Escenas que solo están para confundir
 export const PARECIDAS = `guerra|La caída del halcón negro|0FC9jmh8eO8/1;espadas|Game of Thrones|KPLWWIOCOOQ/2;espacio|Star Wars|1g3_CFmnU7k/3;espacio|Avatar|5PSNL1qE6VY/2;terror|Psicosis|Wz719b9QUqY/2;terror|¡Huye!|DzfpyUB60YY/3;terror|El silencio de los inocentes|W6Mm8Sbe__o/3;gritos|Whiplash|7d_jQycdQGo/2;gritos|Breaking Bad|HhesaQXLuRY/2;super|Guasón|zAGVQLHvwOY/2;super|Deadpool|ONHBaC-pfsk/3;trajes|El origen|YoHD9XEInc0/1;trajes|El gran hotel Budapest|1Fg5iWmQjwk/2;trajes|Oppenheimer|uYPbbksJxIg/1;trajes|Pulp Fiction|s7EdQ4FqbhY/3;accion|John Wick|2AUmvWm5ZDQ/2;accion|Matrix|vKQi3bBA1y8/2;accion|Mad Max: Furia en el camino|hEJnMQG9ev8/3;accion|Kill Bill|7kSuas6mRpk/2;felices|La La Land|0pdqf4P9MB8/3;felices|Duna|8g18jFHCLXk/1;felices|¿Qué pasó ayer?|tcdUhdOlz9M/1;felices|The Truman Show|dlnmQbPGuls/2;animadas|Shrek|CwXOrWvPBPk/2;animadas|Buscando a Nemo|wZdpNglLbt8/3;animadas|El rey león|4sj1MT05lAA/2;animadas|Monsters, Inc.|CGbgaHoapFM/3;animadas|Ratatouille|NgsQ8mVkN8w/2;animadas|Up: Una aventura de altura|ORFWdXl_zJ4/2;animadas|Frozen|TbQm5doF_Uc/2`.split(';').map(l => { const [g, t, img] = l.split('|'); return { g, t, img }; });

@@ -1,6 +1,6 @@
 # ¡No me spoilees!
 
-Juego de mesa 3D de pelis y series para 2 a 8 personas. La tele (o la compu) es el tablero y cada celular es un jugador. Gana el primero que llega al centro y se queda con el Pop de Oro.
+Juego de mesa 3D de pelis y series para 2 a 16 personas. La tele (o la compu) es el tablero y cada celular es un jugador. Gana el primero que llega al centro y se queda con el Pop de Oro.
 
 ## Arrancar
 
@@ -69,7 +69,11 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 
 ## Cambiar el contenido
 
-Todo está en `public/js/contenido.js`: pelis, emojis, tramas, escenas para doblar, actores y personajes. Para agregar una peli copiá una línea y cambiá los datos. `yt` es lo que va después de `v=` en la dirección de YouTube. Si un video se borra o no se deja reproducir, el juego prueba con otro solo. En `ESCENAS`, `desde` es el segundo en que arranca el pedazo a doblar. Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los elencos de Encuentra al Infiltrado y las frases de ¿Quién lo Dijo? están en `public/js/elencos.js`; las fotos de actores se piden en el momento a Wikipedia (solo las de licencia libre) y se muestra quién las sacó.
+Todo está en `public/js/contenido.js`: pelis, emojis, tramas, escenas para doblar, actores y personajes. Para agregar una peli copiá una línea y cambiá los datos. `yt` es lo que va después de `v=` en la dirección de YouTube. Si un video se borra o no se deja reproducir, el juego prueba con otro solo. En `ESCENAS`, `desde` es el segundo en que arranca el pedazo a doblar. **Editar sala** (al crear una sala): solo pelis, solo series, categorías y hasta 16 jugadores. La categoría de cada título está en `c:` dentro de `public/js/contenido.js` (y `serie:1` si es serie); los filtros viven en `public/js/categorias.js`.
+
+**Personajes a medida**: `public/personaje.html` arma la ficha con colores y accesorios y la guarda en el dispositivo que la creó. Los accesorios están en `public/js/munecos.js`, hechos con formas simples de three.js: para sumar uno alcanza con agregarle una línea.
+
+Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los elencos de Encuentra al Infiltrado y las frases de ¿Quién lo Dijo? están en `public/js/elencos.js`; las fotos de actores se piden en el momento a Wikipedia (solo las de licencia libre) y se muestra quién las sacó.
 
 ## Música, video y derechos
 
