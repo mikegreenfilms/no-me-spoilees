@@ -45,7 +45,7 @@ export class Mundo extends Reloj {
     this.prepararParticulas(); r.info.autoReset = true;
     this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: this.baja ? 0 : 4 })); this.comp.addPass(new RenderPass(e, this.cam)); if (!this.baja) this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .5, 1.5)); this.comp.addPass(new OutputPass());
     const med = () => { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); this.comp.setPixelRatio(r.getPixelRatio()); this.comp.setSize(w, h); this.cam.aspect = w / h; if (this.simula) this.cam.setViewOffset(w, h, w > 760 ? w * .125 : 0, w > 760 ? 0 : h * .26, w, h); this.cam.updateProjectionMatrix(); }; addEventListener('resize', med); med(); this.medir = med;
-    let a = performance.now(); const vuelta = () => { const h = performance.now(), dt = Math.min(.05, (h - a) / 1000); a = h; this.cuadro(this.congelado ? 0 : dt); if (!document.hidden && dt < .05) { this.ms = lerp(this.ms || dt, dt, .03); if (++this.nf > 150) { this.nf = 0; const pr = r.getPixelRatio(); if (this.ms > .024 && pr > .65) { r.setPixelRatio(Math.max(.65, pr * .8)); this.ms = 0; med(); } } } }; r.setAnimationLoop(vuelta);
+    let a = performance.now(); const vuelta = () => { const h = performance.now(), dt = Math.min(.05, (h - a) / 1000); a = h; this.cuadro(this.congelado ? 0 : dt * (this.prisa || 1)); if (!document.hidden && dt < .05) { this.ms = lerp(this.ms || dt, dt, .03); if (++this.nf > 150) { this.nf = 0; const pr = r.getPixelRatio(); if (this.ms > .024 && pr > .65) { r.setPixelRatio(Math.max(.65, pr * .8)); this.ms = 0; med(); } } } }; r.setAnimationLoop(vuelta);
   }
   // ---------- cuadro a cuadro ----------
   cuadro(dt) {
@@ -91,6 +91,7 @@ export class Mundo extends Reloj {
   async aLaFila() { // de la pose de espera a la casilla de salida, de un salto
     if (!this.desfile) return; this.desfile = false; this.acomodar(0); await Promise.all([...this.fichas.values()].map(async (f, k) => { f.volando = true; f.estado = 'aire'; const d = f.raiz.position.clone(), e = f.raiz.scale.x, q = f.casa; await this.espera(k * .12 + .01); son('fiu'); await this.anim(.9, t => { f.raiz.position.set(lerp(d.x, q.x, t), lerp(d.y, q.y, t) + Math.sin(t * Math.PI) * 5, lerp(d.z, q.z, t)); f.raiz.scale.setScalar(lerp(e, q.e, t)); }); f.volando = false; f.estado = 'quieto'; f.vy = -9; this.golpe(0, .7); son('cae'); }));
   }
+  poner(id, celda) { const f = this.fichas.get(id); if (!f) return; const i0 = f.celda; f.celda = celda; f.volando = false; f.estado = 'quieto'; f.rumbo = 0; this.acomodar(i0); this.acomodar(celda); f.raiz.position.set(f.casa.x, f.casa.y, f.casa.z); f.raiz.scale.setScalar(f.casa.e); } // sin caminar (modo desarrollador)
   golpe(i, f = 1) { const c = this.cel[i]; if (c) c.v -= 5.5 * f; }
   async salto(f, a, dur = .36, alto = 1.5) {
     const d = f.raiz.position.clone(), i0 = f.celda; f.volando = true; f.celda = a; this.acomodar(i0); const b = this.centro(a), dir = Math.atan2(b.x - d.x, b.z - d.z); f.rumbo = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(dir), Math.cos(dir)) * .45)); f.estado = 'aire'; f.vy = 6;

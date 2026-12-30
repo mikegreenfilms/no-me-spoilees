@@ -48,7 +48,7 @@ function llega(id, m) {
   if (m.k === 'otra' && G.fase === 'fin') return volverAlLobby();
   if (m.k === 'reaccion') return reaccion(j, m.v | 0);
   if (m.k === 'corten') { const p = G.jug.find(x => x.prenda && x !== j); if (p) corten(p, j); return; }
-  if (m.k === 'poder' && G.fase === 'juego') { const a = yo(m.v); if (a && a !== j && j.pops >= 2 && !G.cola.some(c => c.de === j)) { G.cola.push({ de: j, a }); j.pops -= 2; estado(); pintar(); locutor(`${j.nombre} está juntando puntería…`); } return; }
+  if (m.k === 'poder' && G.fase === 'juego') { const a = yo(m.v); if (a && a !== j && j.pops >= 2 && !G.cola.some(c => c.de === j)) { G.cola.push({ de: j, a }); j.pops -= 2; estado(); pintar(); locutor(`${j.nombre} está juntando puntería…`); G.dev?.popazo?.(); } return; }
   const p = pend.get(id); if (!p || m.n !== p.n) return;
   if (m.k === 'evento') return p.evento?.(m.v);
   if (p.valida) { const r = p.valida(m.v); if (r?.sigue) return red.manda(id, { t: 'mal', ...r }); return p.listo(r ?? m.v); } p.listo(m.v);
@@ -63,10 +63,10 @@ function sumar({ id, nombre, ficha, bot }) {
 const cara = j => `<img src="${mundo.caras[j.ficha]}" alt="">`, popSVG = iconoCanvas('pop', 64).toDataURL();
 export function pintar() {
   if (G.fase === 'lobby') {
-    const b = $('#empezar'), n = G.jug.length; b.disabled = n < 2; $('#cuantos').textContent = n ? `${n} de 8 en la sala` : 'Nadie en la sala todavía'; b.textContent = n < 2 ? (n ? 'Falta uno más' : 'Faltan jugadores') : '¡Que empiece la función!';
+    const b = $('#empezar'), n = G.jug.length; b.disabled = n < (G.dev ? 1 : 2); $('#cuantos').textContent = n ? `${n} de 8 en la sala` : 'Nadie en la sala todavía'; b.textContent = n < 2 ? (n ? 'Falta uno más' : 'Faltan jugadores') : '¡Que empiece la función!'; if (G.dev) b.textContent = n ? 'Abrir el panel de pruebas' : 'Falta entrar un celular';
     $('#largoTxt').textContent = { corto: 'Dos dados. Unos 5 minutos por jugador.', largo: 'Un dado. Unos 10 minutos por jugador.', extendida: 'Un dado y al centro se entra justo. Traigan abrigo.' }[G.largo];
   }
-  $('#tira').innerHTML = G.jug.map((j, i) => `<div class="jug ${i === G.turno && G.fase === 'juego' ? 'on' : ''} ${j.vivo ? '' : 'off'}" style="--col:${FICHAS[j.ficha].col}">${cara(j)}<div><b>${esc(j.nombre)}</b><small><span>${j.pos >= META ? '¡Llegó!' : j.pos ? 'casilla ' + j.pos : 'en la fila'}</span><span class="pops"><img src="${popSVG}" style="width:1.35em;height:1.35em;border:0;background:none;border-radius:0" alt="pops">${j.pops}</span></small></div></div>`).join('');
+  $('#tira').innerHTML = G.jug.map((j, i) => `<div class="jug ${i === G.turno && G.fase === 'juego' ? 'on' : ''} ${j.vivo ? '' : 'off'}" style="--col:${FICHAS[j.ficha].col}">${cara(j)}<div><b>${esc(j.nombre)}</b><small><span>${j.pos >= META ? '¡Llegó!' : j.pos ? 'casilla ' + j.pos : 'en la fila'}</span><span class="pops"><img src="${popSVG}" style="width:1.35em;height:1.35em;border:0;background:none;border-radius:0" alt="pops">${j.pops}</span></small></div></div>`).join(''); G.dev?.pinta?.();
 }
 async function pintarQR(c) {
   try {
@@ -100,6 +100,7 @@ const MIOPIA = 1.5; let ct; export const cine = {
 // ================= reglas del turno =================
 const cedula = j => mundo.fichas.get(j.id);
 async function mover(j, n) { // mueve sin activar la casilla nueva
+  if (G.quieta) return; // modo desarrollador: el desafío se juega, la ficha no se mueve
   let pasos = n; if (n > 0 && j.pos + n > META) pasos = META - j.pos; if (n < 0) { pasos = Math.max(n, -j.pos); j.st.atras += -pasos; } if (!pasos) return;
   mundo.activa = null; j.pos = await mundo.mover(j.id, pasos); pintar(); estado();
   if (n > 0 && G.largo === 'extendida' && j.pos >= META && pasos < n) { locutor('¡Te pasaste! En la versión extendida se entra justo.'); await pausa(700); const v = n - pasos; j.pos = await mundo.mover(j.id, -v); pintar(); }
@@ -116,20 +117,23 @@ async function tirarDado(j, n = 1, { titulo = 'Te toca tirar', nota = '' } = {})
   const v = Array.from({ length: n }, () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6)); if (window.TRUCO) v.splice(0, n, ...window.TRUCO); if (r?.empujon && j.pops >= 2) { j.pops -= 2; pintar(); estado(); } espera(j, '¡Rodando!');
   await mundo.tirar(v, Math.max(0, Math.min(1, +r?.f || .6))); return { total: v.reduce((a, b) => a + b, 0), v, extra: r?.empujon ? 2 : 0 };
 }
+async function avance(j) { // tira y camina, con las trabas y los empujones que tenga
+  const nd = G.largo === 'corto' ? 2 : 1, d = await tirarDado(j, nd, { nota: j.sombrero ? 'Hay uno con sombrero adelante: tu tirada vale la mitad.' : '' }); let n = d.total + d.extra, sub = d.extra ? `${d.total} + 2 de empujón` : '';
+  if (j.sombrero) { n = Math.ceil(n / 2); j.sombrero = false; sub = 'La mitad, por el del sombrero'; }
+  await golpe(String(n), sub, 1000); mundo.guardarDados(); await mover(j, n);
+}
 async function turno(j) {
   mundo.activa = cedula(j); mundo.activa.estado = 'turno'; mundo.mirar('ficha', mundo.activa); if (j.prenda && j.desde !== G.rondas) { j.prenda = null; locutor(`${j.nombre} se saca el vestuario: terminó su personaje.`); await pausa(1200); }
   pintar(); estado();
   if (j.pierde) { j.pierde = false; await golpe('PAUSA', `${j.nombre} sigue viendo la tanda. Pierde el turno.`, 2200); return; }
   locutor(frase('turno', j)); let otra = true;
   while (otra && !gano(j)) {
-    otra = false; const nd = G.largo === 'corto' ? 2 : 1, d = await tirarDado(j, nd, { nota: j.sombrero ? 'Hay uno con sombrero adelante: tu tirada vale la mitad.' : '' }); let n = d.total + d.extra, sub = d.extra ? `${d.total} + 2 de empujón` : '';
-    if (j.sombrero) { n = Math.ceil(n / 2); j.sombrero = false; sub = 'La mitad, por el del sombrero'; }
-    await golpe(String(n), sub, 1000); mundo.guardarDados(); await mover(j, n); if (gano(j)) return; mundo.aterrizar(j.pos); await pausa(1100); otra = await caer(j);
+    otra = false; await avance(j); if (gano(j)) return; mundo.aterrizar(j.pos); await pausa(1100); otra = await caer(j);
   }
 }
 async function caer(j) { // devuelve true si tira de nuevo
   let tipo = TABLERO[j.pos]; const t = TIPOS[tipo]; if (!t || tipo === 'salida') return false;
-  if (t.g === 'desafio') { const v0 = tipo; if (j.bot) tipo = retoParaBot(tipo); const soloBots = G.jug.every(x => x === j || x.bot); if (tipo === 'contala' && soloBots) tipo = 'tia'; if (!await puedeVideo()) tipo = sinVideoCambio(tipo, j.bot); await cartel(v0, tipo !== v0 ? (j.bot ? `Eso los bots no lo saben hacer: juega «${TIPOS[tipo].n}».` : v0 === 'contala' ? `Los bots no saben contar pelis: jugás «${TIPOS[tipo].n}».` : `Acá no hay video: jugás «${TIPOS[tipo].n}».`) : ''); const r = await RETOS[tipo](j); await premiar(j, r); return false; }
+  if (t.g === 'desafio') { const v0 = tipo; if (j.bot && !G.dev) tipo = retoParaBot(tipo); const soloBots = G.jug.every(x => x === j || x.bot); if (tipo === 'contala' && soloBots) tipo = 'tia'; if (!await puedeVideo()) tipo = sinVideoCambio(tipo, j.bot && !G.dev); await cartel(v0, tipo !== v0 ? (j.bot ? `Eso los bots no lo saben hacer: juega «${TIPOS[tipo].n}».` : v0 === 'contala' ? `Los bots no saben contar pelis: jugás «${TIPOS[tipo].n}».` : `Acá no hay video: jugás «${TIPOS[tipo].n}».`) : ''); const r = await RETOS[tipo](j); await premiar(j, r); return false; }
   const f = cedula(j); if (tipo !== 'prenda' && tipo !== 'riesgo') await cartel(tipo); if (t.g === 'castigo') { f.estado = 'triste'; }
   switch (tipo) {
     case 'spoiler': { const d = await tirarDado(j, 1, { titulo: 'Tirá para retroceder', nota: 'Lo que salga, lo volvés.' }); await golpe('−' + d.total, `${j.nombre} no quería saber ese dato.`, 1300); mundo.guardarDados(); await mover(j, -d.total); break; }
@@ -145,7 +149,7 @@ async function caer(j) { // devuelve true si tira de nuevo
 }
 async function cambiar(a, b) { const p = a.pos, q = b.pos; mundo.mirar('general'); await pausa(600); await Promise.all([mundo.volarA(a.id, q), mundo.volarA(b.id, p)]); a.pos = q; b.pos = p; mundo.acomodar(p); mundo.acomodar(q); locutor(`${a.nombre} y ${b.nombre} cambiaron de butaca.`); pintar(); await pausa(900); }
 async function premiar(j, r) {
-  const f = cedula(j); mundo.mirar('ficha', f); if (r.listo) return pintar();
+  const f = cedula(j); mundo.mirar('ficha', f); if (G.dev) G.dev.salio = r.ok; if (r.listo) return pintar();
   if (r.ok) { j.pops++; j.st.gana++; f.estado = 'fiesta'; son('gana'); mundo.papelitos(50); locutor(frase('gana', j)); await golpe('¡GANASTE!', r.narra ? `${j.nombre} avanza 2 y ${r.narra.nombre} avanza 1` : '+2 casilleros y un pop', r.narra ? 2300 : 1700); await mover(j, 2); }
   else { j.st.pierde++; f.estado = 'triste'; son('pierde'); locutor(frase('pierde', j)); await golpe('¡CORTEN!', r.narra ? `${j.nombre} y ${r.narra.nombre} retroceden 1` : 'Retrocedés 1', r.narra ? 2300 : 1600); await mover(j, -1); }
   f.estado = 'quieto'; if (r.narra && !gano(j)) { const g = cedula(r.narra); if (g) { g.estado = r.ok ? 'fiesta' : 'triste'; await mover(r.narra, r.ok ? 1 : -1); g.estado = 'quieto'; } } if (r.socio && !gano(j)) { locutor(`${r.socio.nombre} la adivinó: avanza 1.`); await mover(r.socio, 1); } if (!r.ok && r.robo) { r.robo.st.roba++; locutor(frase('roba', r.robo) + ' Avanza 1.'); await mover(r.robo, 1); } await pausa(400);
@@ -153,6 +157,7 @@ async function premiar(j, r) {
 let vid; async function puedeVideo() { return vid ??= cine.prepara(); }
 
 async function empezar(sigue) {
+  if (G.dev) return G.dev.abrir?.();
   if (G.fase === 'juego' || G.jug.length < 2) return; activarSonido(); G.fase = 'juego'; if (!sigue) { G.turno = 0; G.rondas = 0; } G.ganador = null; document.body.classList.remove('enlobby'); $('#bPausa').hidden = false; $('#lobby').hidden = true; mundo.aLaFila(); $('#hud').hidden = false; pintar(); estado(); todosEsperan('Se apagan las luces'); puedeVideo(); musicaOn(true); mundo.mirar('general'); son('claqueta');
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
   await golpe('¡ACCIÓN!', 'El primero que llega al centro se queda con el Pop de Oro', 2400);
@@ -207,7 +212,15 @@ const dr = $('#reglas'), abreReglas = () => { const f = g => Object.entries(TIPO
   <ol><li><b>Entren a la sala.</b> La tele es el tablero y cada celular es un mando. De 2 a 8 jugadores.</li><li><b>Tirá el dado</b> desde tu celular. Tu ficha avanza sola.</li><li><b>La casilla manda.</b> Puede ser un desafío, un castigo o un premio.</li><li><b>Si ganás el desafío,</b> avanzás 2 casilleros y te llevás un pop. <b>Si lo perdés,</b> retrocedés 1. Esos pasos extra no activan otra casilla.</li><li><b>En los de adivinar juegan todos.</b> Si fallás y otro la sabía, el primero que acertó avanza 1.</li><li><b>Gastá tus pops de a 2:</b> sumás 2 a tu tirada, o le tirás un popazo a alguien y retrocede 2.</li><li><b>Gana</b> el primero que llega al centro. Para frenar, está el botón de pausa en la tele y en cada celular.</li></ol>
   <h3>Desafíos <small>los ganás o los perdés</small></h3><div class="cas">${f('desafio')}</div><h3>Castigos <small>pasan y listo</small></h3><div class="cas">${f('castigo')}</div><h3>Premios <small>disfrutalos</small></h3><div class="cas">${f('premio')}</div>`;
   dr.querySelectorAll('canvas').forEach(c => icono(c.getContext('2d'), c.dataset.i, 80, 80, 146)); dr.querySelector('[data-x]').onclick = () => dr.close(); dr.onclick = e => e.target === dr && dr.close(); dr.showModal(); dr.scrollTop = 0; }; $('#bRegla').onclick = $('#reglas1').onclick = abreReglas;
-$('#crear').onclick = () => abrirSala(false); $('#probar').onclick = () => abrirSala(true); $('#empezar').onclick = () => empezar(); $('#largo').onclick = e => { const l = e.target.dataset.l; if (!l) return; G.largo = l; document.querySelectorAll('#largo button').forEach(b => b.classList.toggle('on', b.dataset.l === l)); pintar(); estado(); };
+$('#crear').onclick = () => abrirSala(false); $('#probar').onclick = () => abrirSala(true);
+// ---- modo desarrollador: la clave la revisa el servidor
+const dc = $('#clave'), pideClave = () => { dc.className = 'carton'; dc.innerHTML = '<form method="dialog"><h2>Desarrollador</h2><p>Entrada solo para los que hicimos el juego.</p><input type="password" id="laClave" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="Contraseña" aria-label="Contraseña"><p id="avisoClave" role="status"></p><div class="bots"><button class="boton v" type="submit">Entrar</button><button class="boton c" type="button" data-d="no">Volver al menú</button></div></form>';
+    dc.querySelector('form').onsubmit = async e => { e.preventDefault(); const v = $('#laClave').value.trim(), av = $('#avisoClave'); if (!v) return; av.textContent = 'Revisando…'; let r; try { r = await (await fetch('/api/dev', { method: 'POST', body: v })).json(); } catch { r = { e: 'red' }; }
+      if (!dc.open) return; if (r.ok) return modosDev(); if (r.e) return av.textContent = { espera: 'Demasiados intentos. Esperá diez minutos.', 'sin-clave': 'Falta configurar la contraseña en el servidor (CLAVE_DEV).' }[r.e] || 'No hay conexión con el servidor. Probá de nuevo.'; flaco(); }; if (!dc.open) dc.showModal(); $('#laClave').focus(); };
+const flaco = () => { activarSonido(); son('castigo'); dc.className = 'carton flaco'; dc.innerHTML = '<canvas width="400" height="400"></canvas><h2>¿Qué querés hacer flaco?</h2><div class="bots"><button class="boton c" data-d="no">Nada, perdón</button><button class="boton v" data-d="otra">Le erré, pruebo de nuevo</button></div>'; icono(dc.querySelector('canvas').getContext('2d'), 'critico', 200, 200, 370); decir('¿Qué querés hacer, flaco?'); };
+const modosDev = () => { dc.className = 'carton'; dc.innerHTML = '<h2>¡Pasá, crack!</h2><p>Elegí cómo querés probar los modos.</p><div class="bots"><button class="boton v" data-d="cel">Con celulares</button><button class="boton a" data-d="solo">Solo, con bots</button><button class="boton c" data-d="no">Volver al menú</button></div>'; };
+dc.onclick = async e => { const d = e.target.dataset.d; if (d === 'no') dc.close(); if (d === 'otra') pideClave(); if (d === 'cel' || d === 'solo') { dc.close(); borrar(); G.dev = (await import('./dev.js')).DEV; abrirSala(d === 'solo'); } };
+if (ENLINEA) $('#desarrollador').hidden = true; else $('#desarrollador').onclick = pideClave; $('#empezar').onclick = () => empezar(); $('#largo').onclick = e => { const l = e.target.dataset.l; if (!l) return; G.largo = l; document.querySelectorAll('#largo button').forEach(b => b.classList.toggle('on', b.dataset.l === l)); pintar(); estado(); };
 function modoCelular(cod) { document.body.classList.add('escel'); const f = document.createElement('iframe'); f.title = 'Tu mando'; f.id = 'mando'; puenteCelular(f); f.src = 'cel.html?puente=1' + (cod ? '&sala=' + cod : ''); document.body.append(f); $('#carga')?.remove(); $('#inicio').hidden = true; }
 if (ENLINEA) $('#soycel').onclick = e => { e.preventDefault(); modoCelular(); };
 let cargando; const cargar = () => cargando ??= (async () => {
@@ -219,4 +232,4 @@ let cargando; const cargar = () => cargando ??= (async () => {
   if (innerWidth < 760) $('#carga').classList.add('chica'); else if (!await cargar()) return; // en un celular no baja el tablero hasta que haga falta
   G.fase = 'inicio'; $('#inicio').hidden = false; window.LISTO = true;
 })();
-export { G, rivales, M as media };
+export { G, rivales, M as media, mundo, FICHAS, avance, turno, caer, pendientes, corten, puedeVideo, sumar, seguir, terminar, BOTS };

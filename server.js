@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url'; import { WebSocketServer } from 'ws'; impor
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PUERTO = process.env.PORT || 3000;
 const MIME = { html:'text/html; charset=utf-8', js:'text/javascript', css:'text/css', json:'application/json', glb:'model/gltf-binary', webp:'image/webp', hdr:'application/octet-stream', woff2:'font/woff2', svg:'image/svg+xml', png:'image/png' };
-const salas = new Map(), audios = new Map(), cacheMusica = new Map(), comprimidos = new Map(), cerradas = new Map(); // cerradas: códigos que ya terminaron y no se reusan
+const salas = new Map(), audios = new Map(), cacheMusica = new Map(), comprimidos = new Map(), cerradas = new Map(), fallos = { n: 0, hasta: 0 }; // cerradas: códigos que ya terminaron y no se reusan
 
 const ipLocal = () => { const c = []; for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) c.push([/^(wl|wi-?fi|en|eth)/i.test(n) ? 0 : 1, i.address]); return c.sort((a, b) => a[0] - b[0])[0]?.[1]; };
 const json = (r, o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
@@ -13,6 +13,12 @@ const srv = http.createServer(async (q, r) => {
   let u; try { u = new URL(q.url, 'http://x'); } catch { return json(r, {}, 400); }
   try {
     if (u.pathname === '/api/salud') return json(r, { ok: true });
+    if (u.pathname === '/api/dev' && q.method === 'POST') { // clave del modo desarrollador: vive en la variable CLAVE_DEV del hosting, nunca en el código
+      if (!process.env.CLAVE_DEV) return json(r, { ok: false, e: 'sin-clave' }, 503);
+      if (Date.now() > fallos.hasta) Object.assign(fallos, { n: 0, hasta: Date.now() + 6e5 }); if (fallos.n >= 60) return json(r, { ok: false, e: 'espera' }, 429);
+      let t = ''; for await (const c of q) { t += c; if (t.length > 200) return json(r, {}, 413); }
+      const h = s => crypto.createHash('sha256').update(String(s)).digest(), ok = crypto.timingSafeEqual(h(t.trim()), h(process.env.CLAVE_DEV)); if (!ok) fallos.n++; return json(r, { ok });
+    }
     if (u.pathname === '/api/base') { // dirección que tienen que abrir los celulares
       const h = q.headers.host || '', local = /^(localhost|127\.|\[::1\])/.test(h), ip = ipLocal();
       return json(r, { base: local && ip ? `http://${ip}:${PUERTO}` : `${q.headers['x-forwarded-proto'] || 'http'}://${h}` });

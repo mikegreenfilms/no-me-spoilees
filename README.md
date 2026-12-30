@@ -29,6 +29,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 - **Pops:** todos arrancan con uno. Con 2 pops sumás +2 a tu tirada (empujón) o hacés retroceder 2 a un rival (popazo).
 - En las votaciones, el empate favorece al jugador.
 - **Pausa:** botón en la tele (o la tecla P) y en cada celular. Volver al menú termina la partida y cierra la sala; para volver a jugar hay que crear otra.
+- **Modo desarrollador:** el botón DESARROLLADOR del menú pide una contraseña y abre un panel para jugar cualquier casilla al toque, con celulares o solo, y anotar qué cambiar. La contraseña no está en el código: se define en la variable de entorno `CLAVE_DEV` (en Render: Environment). Sin esa variable, el modo queda cerrado.
 - **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado y al centro se entra con el número justo).
 
 | Desafío | Qué hay que hacer |
