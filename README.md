@@ -37,7 +37,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 | El Fotograma Miope | Un minuto al azar de una peli al azar, todo difuminado, como sin lentes |
 | Musicalizador Trucho | Elegir canción y en qué segundo entra sobre una escena muda. Vota la sala |
 | Doblaje de Dudosa Calidad | Grabar las voces de una escena famosa sin sonido. Después suena la original y se vota |
-| Oreja de Tísico | Diez segundos de música: ¿de qué es? |
+| Orejudo | Diez segundos de música: ¿de qué es? |
 | Efectos Especiales de Dos Pesos | Hacer el sonido de una escena con lo que haya en la mesa |
 | Cinco de Memoria, Cero Vergüenza | Cinco títulos de un actor o actriz en 30 segundos. Otro jugador es jurado |
 | Contada por tu Tía | Una trama pésimamente resumida |
