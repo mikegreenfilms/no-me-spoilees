@@ -10,8 +10,9 @@ export const FICHAS = [
 const RUTA = new URL('../assets/', import.meta.url).href;
 const B64 = false; // la demo en línea guarda los modelos como texto: hay hostings que no sirven .glb ni .hdr
 const binario = async f => { const t = (await (await fetch(RUTA + f + '.json')).json()).b, s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
-export const glb = async f => B64 ? new GLTFLoader().parseAsync(await binario(f), '') : new GLTFLoader().loadAsync(RUTA + f);
-export const ruta = f => RUTA + f;
+export const glb = async f => B64 ? new GLTFLoader().parseAsync(await binario(f), '') : new GLTFLoader().loadAsync(ruta(f));
+const VERSION = 3; // subir este número al cambiar algo de assets/, así los navegadores bajan lo nuevo
+export const ruta = f => `${RUTA}${f}?v=${VERSION}`;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const amort = (a, b, v, dt) => lerp(a, b, 1 - Math.exp(-v * dt));
 export const E = { io: t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, out: t => 1 - (1 - t) ** 3, back: t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2, rebote: t => { const n = 7.5625, d = 2.75; return t < 1 / d ? n * t * t : t < 2 / d ? n * (t -= 1.5 / d) * t + .75 : t < 2.5 / d ? n * (t -= 2.25 / d) * t + .9375 : n * (t -= 2.625 / d) * t + .984375; }, lin: t => t };
