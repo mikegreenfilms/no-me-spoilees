@@ -81,7 +81,6 @@ wss.on('connection', ws => {
   });
   ws.on('close', () => {
     const s = ws.sala; if (!s) return;
-    if (m.t === 'cerrar' && ws.tv) { clearTimeout(s.cierre); salas.delete(s.codigo); cerradas.set(s.codigo, 1); setTimeout(() => cerradas.delete(s.codigo), 6 * 36e5).unref(); for (const c of s.cels.values()) { c.sala = null; manda(c, { t: 'cerrada' }); c.close(); } ws.sala = null; return; }
     if (ws.tv) { if (s.tv === ws) { s.tv = null; for (const c of s.cels.values()) manda(c, { t: 'sinpantalla' }); s.cierre = setTimeout(() => { if (!s.tv) { for (const c of s.cels.values()) c.close(); salas.delete(s.codigo); } }, 5 * 60e3); } }
     else if (s.cels.get(ws.cid) === ws) { s.cels.delete(ws.cid); manda(s.tv, { t: 'desconecta', de: ws.cid }); }
   });
