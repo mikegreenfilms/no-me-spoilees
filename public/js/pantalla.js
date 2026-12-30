@@ -1,0 +1,199 @@
+// La pantalla grande: arma la sala, lleva las reglas y dirige la función.
+import { Mundo } from './mundo.js'; import { FICHAS } from './base3d.js';
+import { TIPOS, TABLERO, META } from './casillas.js'; import { icono, iconoCanvas } from './iconos.js';
+import { RedPantalla } from './red.js'; import { SalaTV, puenteCelular } from './sala.js'; import * as M from './media.js'; import { son, activarSonido, silenciar, musicaOn, bajarMusica } from './sonido.js';
+import { FRASES } from './contenido.js'; import { RETOS, retoParaBot, sinVideoCambio } from './retos.js';
+const $ = s => document.querySelector(s), param = new URLSearchParams(location.search);
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const azar = l => l[Math.random() * l.length | 0], mezcla = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const RAPIDO = param.has('rapido') ? .12 : 1; export const pausa = ms => new Promise(r => setTimeout(r, ms * RAPIDO));
+const ENLINEA = !!window.DEMO; if (ENLINEA) M.sinVideo(); // la versión en línea no puede mostrar YouTube
+const G = window.G = { jug: [], turno: 0, fase: 'carga', largo: 'largo', primero: null, cola: [], rondas: 0 };
+const mundo = window.mundo = new Mundo($('#mundo'), param.has('liviano') || /Android|iPhone/.test(navigator.userAgent));
+const yo = id => G.jug.find(j => j.id === id), rivales = J => G.jug.filter(j => j !== J && j.vivo);
+
+// ================= comunicación con celulares =================
+let sec = 0; const pend = new Map();
+const red = new RedPantalla({
+  alSala: c => { $('#codigo').textContent = c; pintarQR(c); }, alEstado: ok => { if (!ok && G.fase !== 'carga') locutor('Se cortó la conexión con el servidor. Reintentando…'); },
+  alConecta: id => { const j = yo(id); if (j) { j.vivo = true; estado(); reenviar(j); pintar(); } else red.manda(id, { t: 'vista', v: 'perfil', usadas: G.jug.map(x => x.ficha), empezada: G.fase === 'juego', n: 0 }); },
+  alDesconecta: id => { const j = yo(id); if (!j) return; j.vivo = false; if (G.fase === 'lobby') { G.jug.splice(G.jug.indexOf(j), 1); mundo.saca(id); if (G.primero === id) G.primero = G.jug.find(x => !x.bot)?.id; libres(); } estado(); pintar(); },
+  alMsg: (id, m) => { try { llega(id, m || {}); } catch (e) { console.error(e); } },
+});
+const enviar = (j, vista) => { j.vista = vista; if (!j.bot) red.manda(j.id, { ...vista, t: 'vista' }); };
+const reenviar = j => { if (!j.vista) return enviar(j, base(j)); const v = { ...j.vista, t: 'vista' }; if (v.hasta) v.seg = Math.max(1, (v.hasta - Date.now()) / 1000); red.manda(j.id, v); };
+const base = j => ({ v: G.fase === 'lobby' ? 'lobby' : G.fase === 'fin' ? 'fin' : 'espera', jefe: j.id === G.primero, n: 0, gano: G.ganador === j.id });
+const libres = () => { for (const id of new Set([...(red.sueltos || [])])) red.manda(id, { t: 'usadas', usadas: G.jug.map(x => x.ficha) }); };
+export function estado() { const l = G.jug.map(j => ({ id: j.id, nombre: j.nombre, ficha: j.ficha, pops: j.pops, pos: j.pos, vivo: j.vivo, prenda: j.prenda || '', turno: G.fase === 'juego' && G.jug[G.turno] === j })); for (const j of G.jug) if (!j.bot) red.manda(j.id, { t: 'estado', yo: j.id, jug: l, meta: META, puede: G.jug.length > 1, largo: G.largo }); }
+export const espera = (j, texto) => enviar(j, { ...base(j), texto: texto || '' }), todosEsperan = (t, salvo) => G.jug.forEach(j => j !== salvo && espera(j, t));
+
+// Pide algo a un celular y espera la respuesta (o el tiempo). valida(v) puede devolver {sigue:true,...} para que siga probando.
+export function pedir(j, vista, { seg = 40, valida, evento, bot } = {}) {
+  return new Promise(ok => {
+    const n = ++sec, listo = v => { if (pend.get(j.id)?.n !== n) return; clearTimeout(t); pend.delete(j.id); ok(v); }, t = setTimeout(() => listo(null), seg * 1000 * (RAPIDO < 1 && !j.bot ? .6 : 1) + 600);
+    pend.get(j.id)?.listo(null); pend.set(j.id, { n, listo, valida, evento }); enviar(j, { ...vista, n, seg, hasta: Date.now() + seg * 1000 });
+    if (j.bot) { const r = bot ? bot() : robot(vista, j); if (r) setTimeout(() => listo(r.v), (r.ms ?? 900 + Math.random() * 1400) * RAPIDO); }
+  });
+}
+export const cancelar = j => pend.get(j.id)?.listo(null), aviso = (j, m) => !j.bot && red.manda(j.id, m);
+function robot(v) { switch (v.v) { case 'tirar': return { v: { f: Math.random() } }; case 'votar': return { v: Math.random() < .66 }; case 'opciones': return { v: Math.random() < .5 && v.ok != null ? v.ok : Math.random() * v.ops.length | 0, ms: 2500 + Math.random() * 5000 }; case 'elegir': return { v: azar(v.ops).id }; default: return { v: null }; } }
+
+function llega(id, m) {
+  const j = yo(id);
+  if (m.k === 'perfil') { const f = m.ficha | 0; if (j || G.jug.length >= 8 || f < 0 || f > 7 || G.jug.some(x => x.ficha === f)) return red.manda(id, { t: 'vista', v: 'perfil', usadas: G.jug.map(x => x.ficha), n: 0, lleno: G.jug.length >= 8 }); return sumar({ id, nombre: String(m.nombre || '').trim().slice(0, 12) || FICHAS[f].n, ficha: f }); }
+  if (!j) return;
+  if (m.k === 'empezar' && G.fase === 'lobby' && id === G.primero) return empezar();
+  if (m.k === 'otra' && G.fase === 'fin') return volverAlLobby();
+  if (m.k === 'reaccion') return reaccion(j, m.v | 0);
+  if (m.k === 'corten') { const p = G.jug.find(x => x.prenda && x !== j); if (p) corten(p, j); return; }
+  if (m.k === 'poder' && G.fase === 'juego') { const a = yo(m.v); if (a && a !== j && j.pops >= 2 && !G.cola.some(c => c.de === j)) { G.cola.push({ de: j, a }); j.pops -= 2; estado(); pintar(); locutor(`${j.nombre} está juntando puntería…`); } return; }
+  const p = pend.get(id); if (!p || m.n !== p.n) return;
+  if (m.k === 'evento') return p.evento?.(m.v);
+  if (p.valida) { const r = p.valida(m.v); if (r?.sigue) return red.manda(id, { t: 'mal', ...r }); return p.listo(r ?? m.v); } p.listo(m.v);
+}
+
+// ================= jugadores =================
+function sumar({ id, nombre, ficha, bot }) {
+  if (G.jug.some(x => x.nombre.toLowerCase() === nombre.toLowerCase())) nombre = (nombre.slice(0, 10) + ' ' + (G.jug.length + 1));
+  const tarde = G.fase === 'juego', j = { id, nombre, ficha, bot, vivo: true, pos: tarde ? Math.min(...G.jug.map(x => x.pos)) : 0, pops: 1, st: { gana: 0, pierde: 0, roba: 0, atras: 0, risas: 0 } }; G.jug.push(j); if (!bot && !G.primero) G.primero = id;
+  mundo.entra(id, ficha, j.pos, nombre); if (G.fase === 'lobby' && !bot) locutor(`¡${nombre} ya está en la sala!`); espera(j); estado(); pintar(); if (tarde) locutor(`${nombre} llegó tarde a la función. Pidan permiso y que pase.`); G.jug.forEach(x => x !== j && G.fase === 'lobby' && enviar(x, base(x)));
+}
+const cara = j => `<img src="${mundo.caras[j.ficha]}" alt="">`, popSVG = iconoCanvas('pop', 64).toDataURL();
+export function pintar() {
+  if (G.fase === 'lobby') {
+    const b = $('#empezar'), n = G.jug.length; b.disabled = n < 2; $('#cuantos').textContent = n ? `${n} de 8 en la sala` : 'Nadie en la sala todavía'; b.textContent = n < 2 ? (n ? 'Falta uno más' : 'Faltan jugadores') : '¡Que empiece la función!';
+    $('#largoTxt').textContent = { corto: 'Dos dados. Unos 5 minutos por jugador.', largo: 'Un dado. Unos 10 minutos por jugador.', extendida: 'Un dado y al centro se entra justo. Traigan abrigo.' }[G.largo];
+  }
+  $('#tira').innerHTML = G.jug.map((j, i) => `<div class="jug ${i === G.turno && G.fase === 'juego' ? 'on' : ''} ${j.vivo ? '' : 'off'}" style="--col:${FICHAS[j.ficha].col}">${cara(j)}<div><b>${esc(j.nombre)}</b><small><span>${j.pos >= META ? '¡Llegó!' : j.pos ? 'casilla ' + j.pos : 'en la fila'}</span><span class="pops"><img src="${popSVG}" style="width:1.35em;height:1.35em;border:0;background:none;border-radius:0" alt="pops">${j.pops}</span></small></div></div>`).join('');
+}
+async function pintarQR(c) {
+  try {
+    if (ENLINEA) { const { default: qr } = await import('../vendor/qrcode.js'), q = qr(0, 'M'); q.addData(`${window.ENLACE}#sala-${c.toLowerCase()}`); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 6, scalable: true }); $('#dir').textContent = 'Cada celular entra con una cuenta de Claude que tenga acceso a este juego.'; return; }
+    const b = (await (await fetch('/api/base')).json()).base; $('#qr').innerHTML = await (await fetch('/api/qr?t=' + encodeURIComponent(b + '/' + c))).text(); $('#dir').textContent = b.replace(/^https?:\/\//, '');
+  } catch (e) { console.error(e); }
+}
+
+// ================= voz y carteles =================
+let vozOn = false, tl; export function locutor(t, fijo) { const e = $('#locutor'); e.textContent = t; clearTimeout(tl); if (!fijo) tl = setTimeout(() => e.textContent = '', 5200); decir(t); }
+export function decir(t) { if (!vozOn || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(t), v = speechSynthesis.getVoices().filter(v => v.lang.startsWith('es')); u.voice = v.find(x => /AR|UY|419|US|MX/.test(x.lang)) || v[0] || null; u.lang = u.voice?.lang || 'es'; u.rate = 1.08; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+export const frase = (k, j) => azar(FRASES[k]).replace('{j}', j.nombre);
+const CLAROS = ['#ffb81c', '#ff8fcb'];
+async function cartel(tipo, extra) { const t = TIPOS[tipo], a = $('#anuncio'); a.hidden = false; a.innerHTML = `<div class="cartel ${CLAROS.includes(t.col) ? 'claro' : ''}" style="--col:${t.col}"><canvas width="400" height="400"></canvas><div><h2>${t.n}</h2><p>${esc(extra || t.d)}</p></div></div>`; icono(a.querySelector('canvas').getContext('2d'), tipo, 200, 200, 370); son(t.g === 'castigo' ? 'castigo' : 'premio'); decir(t.n + '. ' + (extra || t.d)); await pausa(3900); a.firstChild.classList.add('sale'); await pausa(280); a.hidden = true; }
+export async function golpe(t, sub = '', ms = 1700) { const a = $('#anuncio'); a.hidden = false; a.innerHTML = `<div class="golpe relieve">${esc(t)}<small>${esc(sub)}</small></div>`; if (sub) decir(sub); await pausa(ms); a.hidden = true; }
+
+// ================= la "pantalla de cine" de los desafíos =================
+let ct; export const cine = {
+  async abre(tipo, sub) { const t = TIPOS[tipo]; const ic = $('#cineIco'), x = ic.getContext('2d'); x.clearRect(0, 0, 200, 200); icono(x, tipo, 100, 100, 190); $('#cineTit').textContent = t.n; this.sub(sub); this.pon(''); this.video(false); $('#butacas').innerHTML = ''; $('#cuenta').style.visibility = 'hidden'; const c = $('#cine'); c.className = ''; c.hidden = false; son('telon'); bajarMusica(true); await pausa(60); c.offsetWidth; c.classList.add('abierto'); await pausa(850); },
+  async cierra() { clearInterval(ct); $('#cine').classList.remove('abierto'); son('telon'); await pausa(880); M.parar(); this.video(false); this.pon(''); $('#cine').hidden = true; bajarMusica(false); },
+  sub(s) { $('#cineSub').textContent = s; }, pon(h, fondo) { const c = $('#contenido'); c.innerHTML = h; c.classList.toggle('lleno', !!fondo); if (fondo) c.style.setProperty('--fondo', fondo === true ? '#fff6e3' : fondo); },
+  video(v, { entero = true, borroso = 0 } = {}) { const e = $('#video'); e.classList.toggle('ve', !!v); e.classList.toggle('entero', entero); e.style.filter = borroso ? `blur(${borroso}vw) saturate(1.3)` : 'none'; }, borroso(b, s) { const e = $('#video'); e.style.transitionDuration = s + 's'; e.style.filter = `blur(${b}vw)`; },
+  async prepara() { return M.hayVideo && M.prepararVideo($('#video')); },
+  cuenta(seg) { clearInterval(ct); const e = $('#cuenta'); if (!seg) { e.style.visibility = 'hidden'; return; } e.style.visibility = 'visible'; const f = Date.now() + seg * 1000; const p = () => { const r = Math.max(0, (f - Date.now()) / 1000); e.querySelector('b').textContent = Math.ceil(r); $('#cuentaA').style.strokeDashoffset = 100 - r / seg * 100; e.classList.toggle('apuro', r < 6 && r > 0); if (r <= 0) clearInterval(ct); }; p(); let ult = 99; ct = setInterval(() => { p(); const r = Math.ceil((f - Date.now()) / 1000); if (r < ult && r <= 5 && r > 0) son('tic'); ult = r; }, 200); },
+  butacas(l) { $('#butacas').innerHTML = l.map(j => `<div class="but" data-b="${esc(j.id)}" style="--col:${FICHAS[j.ficha].col}">${cara(j)}<i></i></div>`).join(''); },
+  marca(j, c, s = '') { const b = [...document.querySelectorAll('.but')].find(x => x.dataset.b === j.id); if (b) { b.className = 'but on ' + (c || ''); b.querySelector('i').textContent = s; } son('voto'); },
+};
+
+// ================= reglas del turno =================
+const cedula = j => mundo.fichas.get(j.id);
+async function mover(j, n) { // mueve sin activar la casilla nueva
+  let pasos = n; if (n > 0 && j.pos + n > META) pasos = META - j.pos; if (n < 0) { pasos = Math.max(n, -j.pos); j.st.atras += -pasos; } if (!pasos) return;
+  mundo.activa = null; j.pos = await mundo.mover(j.id, pasos); pintar(); estado();
+  if (n > 0 && G.largo === 'extendida' && j.pos >= META && pasos < n) { locutor('¡Te pasaste! En la versión extendida se entra justo.'); await pausa(700); const v = n - pasos; j.pos = await mundo.mover(j.id, -v); pintar(); }
+}
+const gano = j => j.pos >= META;
+async function corten(p, j) { p.gritos ||= new Set(); p.gritos.add(j.id); const hacen = Math.max(1, Math.ceil(rivales(p).filter(x => !x.bot).length / 2)); if (p.gritos.size < hacen) return; p.prenda = null; p.gritos = null; p.debe = (p.debe || 0) + 1; p.st.pierde++; estado(); son('claqueta'); locutor(`¡CORTEN! ${p.nombre} se salió del personaje: retrocede 1.`); }
+function reaccion(j, i) { const f = cedula(j); if (!f || (j.ur || 0) > Date.now() - 700) return; j.ur = Date.now(); mundo.estallar(f.raiz.position, ['pop', 'cara', 'admira', 'plata'][i] || 'pop', 9, .8); f.vy = -7; son('pop'); }
+async function pendientes() { // pochoclazos y cortes acumulados, entre turnos
+  while (G.cola.length) { const { de, a } = G.cola.shift(); locutor(`¡Pochoclazo de ${de.nombre} a ${a.nombre}! Retrocede 2.`); await mundo.lanzarPop(de.id, a.id); await mover(a, -2); await pausa(500); }
+  for (const j of G.jug) while (j.debe) { j.debe--; await mover(j, -1); await pausa(300); }
+}
+async function tirarDado(j, n = 1, { titulo = 'Te toca tirar', nota = '' } = {}) {
+  todosEsperan(`Tira ${j.nombre}`, j); const r = await pedir(j, { v: 'tirar', titulo, nota, dados: n, empujon: titulo === 'Te toca tirar' && j.pops >= 2 }, { seg: 45 });
+  const v = Array.from({ length: n }, () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6)); if (window.TRUCO) v.splice(0, n, ...window.TRUCO); if (r?.empujon && j.pops >= 2) { j.pops -= 2; pintar(); estado(); } espera(j, '¡Rodando!');
+  await mundo.tirar(v, Math.max(0, Math.min(1, +r?.f || .6))); return { total: v.reduce((a, b) => a + b, 0), v, extra: r?.empujon ? 2 : 0 };
+}
+async function turno(j) {
+  mundo.activa = cedula(j); mundo.activa.estado = 'turno'; mundo.mirar('ficha', mundo.activa); if (j.prenda && j.desde !== G.rondas) { j.prenda = null; locutor(`${j.nombre} se saca el vestuario: terminó su personaje.`); await pausa(1200); }
+  pintar(); estado();
+  if (j.pierde) { j.pierde = false; await golpe('PAUSA', `${j.nombre} sigue viendo la tanda. Pierde el turno.`, 2200); return; }
+  locutor(frase('turno', j)); let otra = true;
+  while (otra && !gano(j)) {
+    otra = false; const nd = G.largo === 'corto' ? 2 : 1, d = await tirarDado(j, nd, { nota: j.sombrero ? 'Hay uno con sombrero adelante: tu tirada vale la mitad.' : '' }); let n = d.total + d.extra, sub = d.extra ? `${d.total} + 2 de empujón` : '';
+    if (j.sombrero) { n = Math.ceil(n / 2); j.sombrero = false; sub = 'La mitad, por el del sombrero'; }
+    await golpe(String(n), sub, 1000); mundo.guardarDados(); await mover(j, n); if (gano(j)) return; mundo.aterrizar(j.pos); await pausa(1100); otra = await caer(j);
+  }
+}
+async function caer(j) { // devuelve true si tira de nuevo
+  let tipo = TABLERO[j.pos]; const t = TIPOS[tipo]; if (!t || tipo === 'salida') return false;
+  if (t.g === 'desafio') { const v0 = tipo; if (j.bot) tipo = retoParaBot(tipo); if (!await puedeVideo()) tipo = sinVideoCambio(tipo, j.bot); await cartel(v0, tipo !== v0 ? (j.bot ? `Los bots no tienen manos: juega «${TIPOS[tipo].n}».` : `Acá no hay video: jugás «${TIPOS[tipo].n}».`) : ''); const r = await RETOS[tipo](j); await premiar(j, r); return false; }
+  const f = cedula(j); if (tipo !== 'prenda' && tipo !== 'riesgo') await cartel(tipo); if (t.g === 'castigo') { f.estado = 'triste'; }
+  switch (tipo) {
+    case 'spoiler': { const d = await tirarDado(j, 1, { titulo: 'Tirá para retroceder', nota: 'Lo que salga, lo volvés.' }); await golpe('−' + d.total, `${j.nombre} no quería saber ese dato.`, 1300); mundo.guardarDados(); await mover(j, -d.total); break; }
+    case 'tanda': j.pierde = true; break; case 'sombrero': j.sombrero = true; break;
+    case 'critico': { const n = j.pops; j.pops = 0; mundo.estallar(f.raiz.position, 'pop', 24); locutor(n ? `Se llevó ${n} ${n > 1 ? 'pops' : 'pop'}. Ni las gracias.` : `${j.nombre} no tenía pops. El crítico se fue más amargado todavía.`); await pausa(1500); break; }
+    case 'reboot': { const at = G.jug.filter(x => x !== j && x.pos <= j.pos).sort((a, b) => b.pos - a.pos)[0]; if (!at || at.pos === j.pos) { locutor('No hay nadie atrás. El reboot se canceló solo: retrocedés 3.'); await mover(j, -3); } else await cambiar(j, at); break; }
+    case 'colado': { const ad = G.jug.filter(x => x !== j && x.pos > j.pos).sort((a, b) => a.pos - b.pos)[0]; if (!ad) { locutor('Ya vas primero. El sobretodo te da 2 casilleros.'); await mover(j, 2); } else await cambiar(j, ad); break; }
+    case 'prenda': { const { PRENDAS } = await import('./contenido.js'); j.prenda = azar(PRENDAS); j.desde = G.rondas; j.gritos = null; await cartel(tipo, `${j.nombre}: ${j.prenda}. Dura hasta tu próximo turno.`); estado(); todosEsperan(''); break; }
+    case 'pop': j.pops += 2; mundo.estallar(f.raiz.position, 'pop', 40); break; case 'alfombra': f.estado = 'fiesta'; await pausa(700); await mover(j, 3); break; case 'doble': return true;
+    case 'riesgo': { await cartel(tipo); todosEsperan(`${j.nombre} está pensando si se anima`, j); const r = await pedir(j, { v: 'opciones', titulo: '¿Hacés vos la escena de riesgo?', ops: ['Me animo: par +6, impar −4', 'Me bajo: avanzo 1'] }, { seg: 20, bot: () => ({ v: Math.random() < .7 ? 0 : 1 }) }); if (r !== 0) { locutor(`${j.nombre} llamó al doble. Avanza 1, sin aplausos.`); await mover(j, 1); break; } const d = await tirarDado(j, 1, { titulo: 'Par +6, impar −4' }), par = d.total % 2 === 0; await golpe(par ? '¡+6!' : '−4', par ? 'Toma única. Impecable.' : 'Se comió el decorado.', 1500); son(par ? 'gana' : 'pierde'); mundo.guardarDados(); await mover(j, par ? 6 : -4); break; }
+  }
+  f.estado = 'quieto'; pintar(); estado(); await pausa(400); return false;
+}
+async function cambiar(a, b) { const p = a.pos, q = b.pos; mundo.mirar('general'); await pausa(600); await Promise.all([mundo.volarA(a.id, q), mundo.volarA(b.id, p)]); a.pos = q; b.pos = p; mundo.acomodar(p); mundo.acomodar(q); locutor(`${a.nombre} y ${b.nombre} cambiaron de butaca.`); pintar(); await pausa(900); }
+async function premiar(j, r) {
+  const f = cedula(j); mundo.mirar('ficha', f); if (r.listo) return pintar();
+  if (r.ok) { j.pops++; j.st.gana++; f.estado = 'fiesta'; son('gana'); mundo.papelitos(50); locutor(frase('gana', j)); await golpe('¡GANASTE!', '+2 casilleros y un pop', 1700); await mover(j, 2); }
+  else { j.st.pierde++; f.estado = 'triste'; son('pierde'); locutor(frase('pierde', j)); await golpe('¡CORTEN!', 'Retrocedés 1', 1600); await mover(j, -1); }
+  f.estado = 'quieto'; if (r.socio && !gano(j)) { locutor(`${r.socio.nombre} la adivinó: avanza 1.`); await mover(r.socio, 1); } if (!r.ok && r.robo) { r.robo.st.roba++; locutor(frase('roba', r.robo) + ' Avanza 1.'); await mover(r.robo, 1); } await pausa(400);
+}
+let vid; async function puedeVideo() { return vid ??= cine.prepara(); }
+
+async function empezar(sigue) {
+  if (G.fase === 'juego' || G.jug.length < 2) return; activarSonido(); G.fase = 'juego'; if (!sigue) { G.turno = 0; G.rondas = 0; } G.ganador = null; document.body.classList.remove('enlobby'); $('#lobby').hidden = true; mundo.aLaFila(); $('#hud').hidden = false; pintar(); estado(); todosEsperan('Se apagan las luces'); puedeVideo(); musicaOn(true); mundo.mirar('general'); son('claqueta');
+  try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
+  await golpe('¡ACCIÓN!', 'El primero que llega al centro se queda con el Pop de Oro', 2400);
+  while (true) {
+    const j = G.jug[G.turno]; guardar(); if (j.vivo || j.bot || G.jug.every(x => !x.vivo)) { try { await turno(j); } catch (e) { console.error(e); $('#cine').hidden = true; $('#anuncio').hidden = true; if (window.ALFALLAR) window.ALFALLAR(e); } } else { locutor(`${j.nombre} salió de la sala: salteamos su turno.`); await pausa(1600); }
+    mundo.activa = null; const f = cedula(j); if (f) f.estado = 'quieto'; await pendientes(); const g = G.jug.find(gano); if (g) return final(g);
+    todosEsperan(''); G.turno++; if (G.turno >= G.jug.length) { G.turno = 0; G.rondas++; } await pausa(350);
+  }
+}
+async function final(j) {
+  G.fase = 'fin'; G.ganador = j.id; borrar(); musicaOn(false); son('victoria'); pintar(); estado(); todosEsperan(''); $('#hud').hidden = true;
+  const mas = k => [...G.jug].sort((a, b) => b.st[k] - a.st[k])[0], P = [['Mejor protagonista', j, 'llegó al centro']], m = [['Favorito de la crítica', 'gana', 'desafíos ganados'], ['Marcha atrás de oro', 'atras', 'casilleros retrocedidos'], ['Robaescenas', 'roba', 'robos'], ['Peor guion', 'pierde', 'desafíos perdidos']]; for (const [t, k, d] of m) { const x = mas(k); if (x.st[k]) P.push([t, x, `${x.st[k]} ${x.st[k] === 1 ? d.replace(/s\b/g, '') : d}`]); }
+  const e = $('#fin'); e.hidden = false; e.innerHTML = `<h1 class="relieve">¡${esc(j.nombre)} se lleva el Pop de Oro!</h1><div><div class="premios">${P.map(([t, x, d]) => `<div class="carton premio"><b>${t}</b>${esc(x.nombre)}: ${d}</div>`).join('')}</div><br><button class="boton" id="otra">Otra función</button></div>`; $('#otra').onclick = volverAlLobby; decir(`${j.nombre} se lleva el Pop de Oro`); mundo.final(j.id);
+}
+function volverAlLobby() { $('#fin').hidden = true; mundo.reiniciar(); mundo.desfile = !G.solo; G.jug = G.jug.filter(j => j.vivo); for (const j of G.jug) { Object.assign(j, { pos: 0, pops: 1, pierde: 0, sombrero: 0, prenda: null, debe: 0, st: { gana: 0, pierde: 0, roba: 0, atras: 0, risas: 0 } }); mundo.entra(j.id, j.ficha, 0, j.nombre); } G.fase = 'lobby'; G.ganador = null; if (G.solo) return arrancaDemo(); document.body.classList.add('enlobby'); $('#lobby').hidden = false; mundo.mirar('lobby'); pintar(); estado(); todosEsperan(); }
+const guardar = () => { if (G.solo) return; try { sessionStorage.setItem('partida', JSON.stringify({ t: Date.now(), jug: G.jug.map(({ vista, gritos, ur, ...j }) => j), turno: G.turno, rondas: G.rondas, largo: G.largo, primero: G.primero })); } catch {} }, borrar = () => { try { sessionStorage.removeItem('partida'); } catch {} };
+
+// ================= arranque =================
+const BOTS = [['Bot Marley', 6], ['Bot Dylan', 4], ['Botijo', 5], ['Bot Esponja', 3]];
+function arrancaDemo() { G.fase = 'lobby'; for (const [n, f] of BOTS) if (G.jug.length < 4 && !G.jug.some(x => x.ficha === f)) sumar({ id: 'bot' + f, nombre: n, ficha: f, bot: true }); setTimeout(() => empezar(), 1800); }
+async function abrirSala(demo) {
+  activarSonido(); son('claqueta'); $('#inicio').hidden = true; if (!await cargar()) return; G.solo = demo;
+  if (demo) { document.body.classList.add('consim'); mundo.simula = true; mundo.medir(); G.fase = 'demo'; const s = $('#simulado'), f = s.querySelector('iframe'), mide = () => { f.style.transform = `scale(${s.clientWidth / 390})`; f.style.height = s.clientHeight / (s.clientWidth / 390) + 'px'; }; s.hidden = false; new ResizeObserver(mide).observe(s); const sum = sumar; red.local(f); f.src = 'cel.html?local=1'; const x = setInterval(() => { if (G.jug.length && G.fase === 'demo') { clearInterval(x); arrancaDemo(); } }, 300); return; }
+  G.fase = 'lobby'; mundo.desfile = true; document.body.classList.add('enlobby'); $('#lobby').hidden = false; pintar();
+  if (ENLINEA) { try { await red.enlinea(SalaTV); } catch (e) { console.warn(e); G.fase = 'inicio'; mundo.desfile = false; document.body.classList.remove('enlobby'); $('#lobby').hidden = true; $('#inicio').hidden = false; $('#avisoIni').textContent = 'No se pudo abrir la sala. Fijate que en esta pantalla esté iniciada tu cuenta de Claude y probá de nuevo.'; return; } } else red.servidor();
+  try { const p = JSON.parse(sessionStorage.getItem('partida') || 'null'); if (p && Date.now() - p.t < 3 * 36e5) { Object.assign(G, { jug: p.jug.map(j => ({ ...j, vivo: !!j.bot })), turno: p.turno, rondas: p.rondas, largo: p.largo, primero: p.primero }); mundo.desfile = false; G.jug.forEach(j => mundo.entra(j.id, j.ficha, j.pos, j.nombre)); empezar(true); } } catch {}
+}
+const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`; let callado = false; const bs = $('#bSon'), bv = $('#bVoz');
+const pintaB = () => { bs.innerHTML = svg('<path d="M4 9v6h4l6 5V4L8 9z"/>' + (callado ? '<path d="M18 9l4 6M22 9l-4 6"/>' : '<path d="M18 8q3 4 0 8"/>')); bs.className = callado ? 'no' : ''; bv.innerHTML = svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11q0 7 7 7t7-7M12 18v3"/>' + (vozOn ? '' : '<path d="M3 3l18 18"/>')); bv.className = vozOn ? '' : 'no'; }; pintaB(); $('#bPan').innerHTML = svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
+bs.onclick = () => { callado = !callado; silenciar(callado); pintaB(); }; bv.onclick = () => { vozOn = !vozOn; pintaB(); vozOn && decir('Hola. Soy el acomodador. Bajen la voz.'); }; $('#bPan').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
+const dr = $('#reglas'), abreReglas = () => { const f = g => Object.entries(TIPOS).filter(([k, t]) => t.g === g && k !== 'salida').map(([k, t]) => `<div><canvas width="160" height="160" data-i="${k}" style="--col:${t.col}"></canvas><span><b>${t.n}</b>${t.c}</span></div>`).join('');
+  dr.innerHTML = `<header><h2>Cómo se juega</h2><button class="boton c" data-x aria-label="Cerrar">Cerrar</button></header>
+  <ol><li><b>Entren a la sala.</b> La tele es el tablero y cada celular es un mando. De 2 a 8 jugadores.</li><li><b>Tirá el dado</b> desde tu celular. Tu ficha avanza sola.</li><li><b>La casilla manda.</b> Puede ser un desafío, un castigo o un premio.</li><li><b>Si ganás el desafío,</b> avanzás 2 casilleros y te llevás un pop. <b>Si lo perdés,</b> retrocedés 1. Esos pasos extra no activan otra casilla.</li><li><b>En los de adivinar juegan todos.</b> Si fallás y otro la sabía, el primero que acertó avanza 1.</li><li><b>Gastá tus pops de a 2:</b> sumás 2 a tu tirada, o le tirás un pochoclazo a alguien y retrocede 2.</li><li><b>Gana</b> el primero que llega al centro.</li></ol>
+  <h3>Desafíos <small>los ganás o los perdés</small></h3><div class="cas">${f('desafio')}</div><h3>Castigos <small>pasan y listo</small></h3><div class="cas">${f('castigo')}</div><h3>Premios <small>disfrutalos</small></h3><div class="cas">${f('premio')}</div>`;
+  dr.querySelectorAll('canvas').forEach(c => icono(c.getContext('2d'), c.dataset.i, 80, 80, 146)); dr.querySelector('[data-x]').onclick = () => dr.close(); dr.onclick = e => e.target === dr && dr.close(); dr.showModal(); dr.scrollTop = 0; }; $('#bRegla').onclick = $('#reglas1').onclick = abreReglas;
+$('#crear').onclick = () => abrirSala(false); $('#probar').onclick = () => abrirSala(true); $('#empezar').onclick = () => empezar(); $('#largo').onclick = e => { const l = e.target.dataset.l; if (!l) return; G.largo = l; document.querySelectorAll('#largo button').forEach(b => b.classList.toggle('on', b.dataset.l === l)); pintar(); estado(); };
+function modoCelular(cod) { document.body.classList.add('escel'); const f = document.createElement('iframe'); f.title = 'Tu mando'; f.id = 'mando'; puenteCelular(f); f.src = 'cel.html?puente=1' + (cod ? '&sala=' + cod : ''); document.body.append(f); $('#carga')?.remove(); $('#inicio').hidden = true; }
+if (ENLINEA) $('#soycel').onclick = e => { e.preventDefault(); modoCelular(); };
+let cargando; const cargar = () => cargando ??= (async () => {
+  const c = $('#carga'); c.classList.remove('chica'); try { await document.fonts.load('40px "Bowlby One"'); await mundo.cargar(p => $('.barra i').style.width = p * 100 + '%'); } catch (e) { console.error(e); $('#carga p').textContent = 'No se pudo cargar el 3D. Probá con Chrome actualizado y la aceleración gráfica activada.'; return false; }
+  c.style.opacity = 0; setTimeout(() => c.remove(), 700); return true;
+})();
+(async () => {
+  const h = /^#sala-([a-z]{4})$/i.exec(location.hash); if (ENLINEA && h) return modoCelular(h[1]);
+  if (innerWidth < 760) $('#carga').classList.add('chica'); else if (!await cargar()) return; // en un celular no baja el tablero hasta que haga falta
+  G.fase = 'inicio'; $('#inicio').hidden = false; window.LISTO = true;
+})();
+export { G, rivales, M as media };

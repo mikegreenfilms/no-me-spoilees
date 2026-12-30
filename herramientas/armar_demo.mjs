@@ -1,0 +1,7 @@
+// Arma demo/: la versión en línea (artefacto de Claude). Salas por el canal en vivo de la página, sin YouTube ni música.
+import fs from 'fs'; import path from 'path'; const R = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), D = R + '/demo';
+fs.rmSync(D, { recursive: true, force: true }); fs.cpSync(R + '/public', D, { recursive: true });
+for (const f of fs.readdirSync(D + '/assets')) if (/\.(glb|hdr)$/.test(f)) { fs.writeFileSync(`${D}/assets/${f}.json`, JSON.stringify({ b: fs.readFileSync(`${D}/assets/${f}`, 'base64') })); fs.unlinkSync(`${D}/assets/${f}`); }
+fs.writeFileSync(D + '/js/base3d.js', fs.readFileSync(D + '/js/base3d.js', 'utf8').replace('const B64 = false', 'const B64 = true'));
+let h = fs.readFileSync(D + '/index.html', 'utf8').replace('<html lang="es">', '<html lang="es">').replace('</title>', '</title>\n<meta name="claude:search" content="¡No me spoilees!, un juego de mesa 3D en español sobre películas y series. Un tablero en espiral ilustrado, ocho fichas con cara, dados con física, desafíos, castigos y premios. Desde la tele se crea una sala con código y QR, y cada celular entra como mando; también se puede jugar solo contra bots. Party game, trivia de cine.">').replace('<script type="importmap">', '<script>window.DEMO=true;window.ENLACE="https://claude.ai/artifact/9cwvPhtbhy9QocqtNL1ZXS"</script><script type="importmap">');
+fs.writeFileSync(D + '/index.html', h); console.log('demo lista');

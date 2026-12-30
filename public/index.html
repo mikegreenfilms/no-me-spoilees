@@ -1,0 +1,18 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>¡No me spoilees!</title>
+<meta name="description" content="Juego de mesa 3D de pelis y series para 2 a 8 personas. La tele es el tablero y los celulares son los jugadores.">
+<link rel="icon" href="icono.svg"><link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="pantalla.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head><body>
+<canvas id="mundo" aria-label="Tablero en 3D"></canvas>
+<div id="carga"><h1 class="relieve">¡No me spoilees!</h1><div class="barra"><i></i></div><p>Barriendo el pop de la función anterior…</p></div>
+<section id="inicio" hidden><div class="menu"><button class="boton" id="crear">Crear sala</button><button class="boton a" id="probar">Jugar solo con bots</button><button class="boton c" id="reglas1">Cómo se juega</button><a id="soycel" class="boton c" href="cel.html">Entrar con código</a></div><p id="avisoIni" role="status"></p></section>
+<section id="lobby" hidden><div class="carton pase"><p>Escaneá con el celular</p><div id="qr"></div><p>o entrá con el código</p><div id="codigo" class="g">····</div><p id="dir"></p></div>
+ <div class="lista"><div class="ops"><b id="cuantos"></b><div class="seg" id="largo" role="radiogroup" aria-label="Duración"><button data-l="corto">Corto</button><button data-l="largo" class="on">Largometraje</button><button data-l="extendida">Versión extendida</button></div><small id="largoTxt"></small><button class="boton v" id="empezar" disabled>Faltan jugadores</button></div></div></section>
+<div id="hud" hidden><div id="tira"></div></div><div id="locutor" role="status"></div>
+<div id="anuncio" hidden></div>
+<section id="cine" hidden><div class="sala"><header><canvas id="cineIco" width="200" height="200"></canvas><div><h2 id="cineTit"></h2><p id="cineSub"></p></div><div id="cuenta"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle id="cuentaA" cx="50" cy="50" r="42" pathLength="100"/></svg><b></b></div></header>
+ <div id="tela"><div id="video"></div><div id="contenido"></div></div><footer id="butacas"></footer></div><div class="telon i"></div><div class="telon d"></div></section>
+<section id="fin" hidden></section>
+<dialog id="reglas" class="carton"></dialog>
+<nav id="util"><button id="bRegla" title="Reglas" aria-label="Reglas">?</button><button id="bSon" title="Sonido" aria-label="Sonido"></button><button id="bVoz" title="Locutor" aria-label="Voz del locutor"></button><button id="bPan" title="Pantalla completa" aria-label="Pantalla completa"></button></nav>
+<aside id="simulado" hidden><iframe title="Tu celular"></iframe></aside>
+<script type="module" src="js/pantalla.js"></script></body></html>

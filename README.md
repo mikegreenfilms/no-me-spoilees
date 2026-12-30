@@ -1,1 +1,84 @@
-# no-me-spoilees
+# ¡No me spoilees!
+
+Juego de mesa 3D de pelis y series para 2 a 8 personas. La tele (o la compu) es el tablero y cada celular es un jugador. Gana el primero que llega al centro y se queda con el Pop de Oro.
+
+## Arrancar
+
+1. Instalá [Node.js](https://nodejs.org) (versión 18 o más nueva) en una compu. Es la única vez que hace falta.
+2. Doble clic en `iniciar.bat` (Windows) o `iniciar.command` (Mac/Linux). Se abre el juego.
+3. Pasá esa pantalla a la tele: con un cable HDMI, o abriendo en el navegador de la tele la dirección «misma wifi» que aparece en la ventana negra.
+4. Tocá **Crear sala**. Aparecen un QR y un código de 4 letras.
+5. Cada jugador escanea el QR con su celular, en la misma wifi, y elige nombre y muñeco. En la tele va apareciendo cada muñeco con su nombre.
+6. Cuando estén todos, **¡Que empiece la función!** Se puede arrancar desde la tele o desde el primer celular que entró.
+
+¿Jugás solo? Tocá **Jugar solo con bots**.
+
+**Para que los celulares graben con el micrófono** el navegador exige una conexión segura (https). Hay dos caminos:
+
+- `iniciar-internet.bat` (o `npm run publico` en la terminal) abre un túnel temporal de Cloudflare y te da una dirección https. Abrí esa dirección en la tele. Sirve también para jugar con gente que está en otra casa.
+- Subirlo gratis a Render: los pasos están en `SUBIR-A-INTERNET.md`.
+
+Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de audio y elegir el archivo.
+
+## Reglas
+
+- En tu turno tirás el dado: deslizás hacia arriba, sacudís el celular o tocás el botón.
+- La casilla donde caés manda: desafío, castigo o premio.
+- **Ganás el desafío:** +2 casilleros y un pop. **Lo perdés:** −1. Esos movimientos no activan la casilla nueva.
+- En los desafíos de adivinar juegan todos. Si el de turno falla, el primero que acertó le roba la escena y avanza 1.
+- **Pops:** todos arrancan con uno. Con 2 pops sumás +2 a tu tirada (empujón) o hacés retroceder 2 a un rival (pochoclazo).
+- En las votaciones, el empate favorece al jugador.
+- **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado y al centro se entra con el número justo).
+
+| Desafío | Qué hay que hacer |
+|---|---|
+| El Fotograma Miope | Un minuto al azar de una peli al azar, borroso, que se va aclarando |
+| Musicalizador Trucho | Elegir canción y en qué segundo entra sobre una escena muda. Vota la sala |
+| Doblaje de Dudosa Calidad | Grabar las voces de una escena famosa sin sonido. Después suena la original y se vota |
+| Oreja de Tísico | Diez segundos de música: ¿de qué es? |
+| Efectos Especiales de Dos Pesos | Hacer el sonido de una escena con lo que haya en la mesa |
+| Cinco de Memoria, Cero Vergüenza | Cinco títulos de un actor o actriz en 30 segundos. Otro jugador es jurado |
+| Contada por tu Tía | Una trama pésimamente resumida |
+| Jeroglífico Millennial | Una peli en emojis |
+| Mimo sin Presupuesto | Actuarla sin hablar |
+| El Traductor Borracho | Del título en castellano al original |
+| Piña por la Última Butaca | Duelo de reflejos contra quien elijas |
+| Cronología de Videoclub | Ordenar cuatro pelis por año |
+
+| Castigo | Efecto |
+|---|---|
+| Te Spoilearon el Final | Tirás el dado y retrocedés lo que salga |
+| Tanda Publicitaria | Perdés el próximo turno |
+| Reboot que Nadie Pidió | Cambiás de lugar con quien viene detrás |
+| Se Sentó Uno con Sombrero | Tu próxima tirada vale la mitad |
+| Actor de Método | Un personaje hasta tu próximo turno. Si te salís, los demás tocan ¡CORTEN! y retrocedés 1 |
+| Crítico Amargado | Te saca todos los pops |
+
+| Premio | Efecto |
+|---|---|
+| Pop con Manteca Ajeno | +2 pops |
+| Alfombra Roja (es una Toalla) | +3 casilleros |
+| Función Doble | Tirás de nuevo |
+| El Doble de Riesgo Faltó | Par +6, impar −4, o te bajás y avanzás 1 |
+| Dos Nenes en un Sobretodo | Cambiás de lugar con quien va adelante |
+
+## Cambiar el contenido
+
+Todo está en `public/js/contenido.js`: pelis, emojis, tramas, escenas para doblar, actores y personajes. Para agregar una peli copiá una línea y cambiá los datos. `yt` es lo que va después de `v=` en la dirección de YouTube. Si un video se borra o no se deja reproducir, el juego prueba con otro solo. En `ESCENAS`, `desde` es el segundo en que arranca el pedazo a doblar. Los nombres y el orden de las casillas están en `public/js/casillas.js`.
+
+## Música, video y derechos
+
+- **Spotify no está integrado a propósito.** Su [política para desarrolladores](https://developer.spotify.com/policy) prohíbe usar la plataforma para crear juegos y sincronizar canciones con video.
+- La música sale del buscador público de iTunes: fragmentos de 30 segundos, sin cuenta ni clave. Sus condiciones también limitan el uso a promocionar la tienda.
+- Los videos usan el reproductor oficial de YouTube.
+- Si pensás publicarlo o cobrar, antes hay que resolver licencias de música y de clips, o usar material propio.
+
+## Cómo está hecho
+
+- `server.js`: archivos, salas con código y grabaciones (en memoria, 20 minutos). No guarda datos.
+- `public/js/pantalla.js` y `retos.js`: reglas y desafíos. Corren en la pantalla grande.
+- `public/js/celular.js`: el mando. `mundo.js` y `base3d.js`: el 3D (Three.js y física de dados con cannon-es).
+- `sala.js`: las salas de la versión en línea (artefacto de Claude), que no usa este servidor.
+- `herramientas/`: el arte. `1_geometria.py` calcula el espiral, `2_pintar.mjs` pinta el tablero y `4_hornear.py` modela todo en Blender (`pip install bpy`) y hornea la iluminación global con Cycles.
+
+Si la compu anda lenta, abrí `http://localhost:3000/?liviano`.

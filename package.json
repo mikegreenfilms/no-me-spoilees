@@ -1,0 +1,2 @@
+{ "name": "no-me-spoilees", "version": "1.0.0", "private": true, "type": "module", "description": "Juego de mesa 3D de pelis y series: la tele es el tablero, los celulares son los jugadores.",
+  "scripts": { "start": "node server.js", "publico": "node herramientas/publico.mjs" }, "engines": { "node": ">=18" }, "dependencies": { "qrcode": "^1.5.4", "ws": "^8.18.0" } }
