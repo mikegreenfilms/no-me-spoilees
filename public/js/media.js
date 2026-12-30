@@ -28,6 +28,13 @@ export async function poner(id, { desde = 0, mudo = true, vel = 1 } = {}) {
 // Pausa del juego: frena video y audio, y después sigue solo lo que estaba sonando
 let quieto = false, seguia = false, sonaba = false;
 export function congelar(si) { quieto = si; if (si) { seguia = [1, 3].includes(player?.getPlayerState?.()); if (seguia) player.pauseVideo(); sonaba = !!au && !au.paused; au?.pause(); } else { if (seguia) player.playVideo(); if (sonaba) au?.play().catch(() => {}); } }
+// Luz de una escena, de 0 (negro) a 255. YouTube no deja leer el video, así que se mide el fotograma de muestra más cercano. null = no se pudo
+export async function luz(id, s) {
+  if (window.DEMO) return null; const k = s / (duracion() || 120), n = k < .375 ? 1 : k < .625 ? 2 : 3;
+  return Promise.race([espera(2500).then(() => null), (async () => { const i = new Image(); i.src = `/api/cuadro/${id}/${n}`; await i.decode(); const c = document.createElement('canvas'), W = c.width = 64, H = c.height = 36, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, F = [];
+    for (let y = 0; y < H; y++) { let f = 0; for (let a = 0; a < W; a++) { const p = (y * W + a) * 4; f += d[p] * .2126 + d[p + 1] * .7152 + d[p + 2] * .0722; } F.push(f / W); }
+    while (F.length > 12 && F[0] < 6) F.shift(); while (F.length > 12 && F.at(-1) < 6) F.pop(); /* sin las barras negras del cine */ return F.reduce((a, b) => a + b, 0) / F.length; })().catch(() => null)]);
+}
 export const duracion = () => player?.getDuration?.() || 0;
 export const ir = s => player?.seekTo?.(s, true);
 export const velocidad = v => player?.setPlaybackRate?.(v);

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url'; import { WebSocketServer } from 'ws'; impor
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PUERTO = process.env.PORT || 3000;
 const MIME = { html:'text/html; charset=utf-8', js:'text/javascript', css:'text/css', json:'application/json', glb:'model/gltf-binary', webp:'image/webp', hdr:'application/octet-stream', woff2:'font/woff2', svg:'image/svg+xml', png:'image/png' };
-const salas = new Map(), audios = new Map(), cacheMusica = new Map(), comprimidos = new Map(), cerradas = new Map(), fallos = { n: 0, hasta: 0 }; // cerradas: códigos que ya terminaron y no se reusan
+const salas = new Map(), audios = new Map(), cacheMusica = new Map(), comprimidos = new Map(), cerradas = new Map(), fallos = { n: 0, hasta: 0 }, cuadros = new Map(); // cerradas: códigos que ya terminaron y no se reusan
 
 const ipLocal = () => { const c = []; for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) c.push([/^(wl|wi-?fi|en|eth)/i.test(n) ? 0 : 1, i.address]); return c.sort((a, b) => a[0] - b[0])[0]?.[1]; };
 const json = (r, o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
@@ -24,6 +24,10 @@ const srv = http.createServer(async (q, r) => {
       return json(r, { base: local && ip ? `http://${ip}:${PUERTO}` : `${q.headers['x-forwarded-proto'] || 'http'}://${h}` });
     }
     if (u.pathname === '/api/qr') { const s = await QR.toString(u.searchParams.get('t') || '', { type: 'svg', margin: 1, color: { dark: '#14123a', light: '#fff6e3' } }); r.writeHead(200, { 'content-type': 'image/svg+xml' }); return r.end(s); }
+    const cua = /^\/api\/cuadro\/([\w-]{11})\/([123])$/.exec(u.pathname); if (cua) { // fotograma de muestra de un video (25, 50 y 75 %): sirve para medir si es oscuro
+      const k = cua[1] + cua[2]; if (!cuadros.has(k)) { const res = await fetch(`https://i.ytimg.com/vi/${cua[1]}/mq${cua[2]}.jpg`, { signal: AbortSignal.timeout(5000) }); if (!res.ok) return json(r, {}, 404); const b = Buffer.from(await res.arrayBuffer()); if (cuadros.size > 400) cuadros.clear(); cuadros.set(k, b); }
+      r.writeHead(200, { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=86400' }); return r.end(cuadros.get(k));
+    }
     if (u.pathname === '/api/musica') { // buscador de canciones (fragmentos de 30 s de Apple/iTunes)
       const t = (u.searchParams.get('q') || '').slice(0, 100).trim(); if (!t) return json(r, []);
       if (!cacheMusica.has(t)) {
