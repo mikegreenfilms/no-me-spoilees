@@ -25,7 +25,7 @@ const srv = http.createServer(async (q, r) => {
     }
     if (u.pathname === '/api/qr') { const s = await QR.toString(u.searchParams.get('t') || '', { type: 'svg', margin: 1, color: { dark: '#14123a', light: '#fff6e3' } }); r.writeHead(200, { 'content-type': 'image/svg+xml' }); return r.end(s); }
     const cua = /^\/api\/cuadro\/([\w-]{11})\/([123])$/.exec(u.pathname); if (cua) { // fotograma de muestra de un video (25, 50 y 75 %): sirve para medir si es oscuro
-      const k = cua[1] + cua[2]; if (!cuadros.has(k)) { const res = await fetch(`https://i.ytimg.com/vi/${cua[1]}/mq${cua[2]}.jpg`, { signal: AbortSignal.timeout(5000) }); if (!res.ok) return json(r, {}, 404); const b = Buffer.from(await res.arrayBuffer()); if (cuadros.size > 400) cuadros.clear(); cuadros.set(k, b); }
+      const g = u.searchParams.has('g') ? 'hq' : 'mq', k = cua[1] + g + cua[2]; if (!cuadros.has(k)) { const res = await fetch(`https://i.ytimg.com/vi/${cua[1]}/${g}${cua[2]}.jpg`, { signal: AbortSignal.timeout(5000) }); if (!res.ok) return json(r, {}, 404); const b = Buffer.from(await res.arrayBuffer()); if (cuadros.size > 400) cuadros.clear(); cuadros.set(k, b); }
       r.writeHead(200, { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=86400' }); return r.end(cuadros.get(k));
     }
     if (u.pathname === '/api/musica') { // buscador de canciones (fragmentos de 30 s de Apple/iTunes)

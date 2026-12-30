@@ -29,7 +29,7 @@ Friends|1994|Jennifer Aniston,Courteney Cox,Lisa Kudrow,Matt LeBlanc,David Schwi
 Stranger Things|2016|Winona Ryder,David Harbour,Joe Keery,Maya Hawke,Natalia Dyer|Drew Barrymore,Pedro Pascal,Zac Efron
 Game of Thrones|2011|Emilia Clarke,Kit Harington,Peter Dinklage,Lena Headey,Nikolaj Coster-Waldau|Henry Cavill,Travis Fimmel,Cate Blanchett
 Breaking Bad|2008|Bryan Cranston,Aaron Paul,Anna Gunn,Bob Odenkirk,Giancarlo Esposito|Jon Hamm,Michael C. Hall,Rhea Seehorn
-La casa de papel|2017|Úrsula Corberó,Álvaro Morte,Pedro Alonso,Itziar Ituño,Alba Flores,Miguel Herrán|Mario Casas,Ester Expósito,Javier Bardem
+La casa de papel|2017|Úrsula Corberó,Álvaro Morte,Itziar Ituño,Alba Flores,Miguel Herrán|Mario Casas,Ester Expósito,Javier Bardem
 Relatos salvajes|2014|Ricardo Darín,Leonardo Sbaraglia,Érica Rivas,Oscar Martínez,Darío Grandinetti|Guillermo Francella,Peter Lanzani,Mercedes Morán
 El secreto de sus ojos|2009|Ricardo Darín,Soledad Villamil,Guillermo Francella,Pablo Rago|Leonardo Sbaraglia,Norma Aleandro,Cecilia Roth
 Jurassic Park|1993|Sam Neill,Laura Dern,Jeff Goldblum,Samuel L. Jackson,Richard Attenborough|Harrison Ford,Chris Pratt,Bill Paxton
@@ -42,14 +42,14 @@ La La Land|2016|Emma Stone,Ryan Gosling,John Legend,J. K. Simmons|Miles Teller,E
 Top Gun: Maverick|2022|Tom Cruise,Miles Teller,Jennifer Connelly,Jon Hamm,Val Kilmer|Chris Evans,Kelly McGillis,Bradley Cooper
 X-Men|2000|Hugh Jackman,Patrick Stewart,Ian McKellen,Halle Berry,Anna Paquin,Famke Janssen|Jennifer Lawrence,James McAvoy,Ben Affleck
 Gladiador|2000|Russell Crowe,Joaquin Phoenix,Connie Nielsen,Djimon Hounsou|Mel Gibson,Pedro Pascal,Brad Pitt
-Hombres de negro|1997|Will Smith,Tommy Lee Jones,Linda Fiorentino,Rip Torn|Martin Lawrence,Jeff Goldblum,Josh Brolin
+Hombres de negro|1997|Will Smith,Tommy Lee Jones,Rip Torn|Martin Lawrence,Jeff Goldblum,Josh Brolin
 El cisne negro|2010|Natalie Portman,Mila Kunis,Vincent Cassel,Winona Ryder|Keira Knightley,Scarlett Johansson,Penélope Cruz
 Crepúsculo|2008|Kristen Stewart,Robert Pattinson,Taylor Lautner,Anna Kendrick|Ian Somerhalder,Zac Efron,Nina Dobrev
 Los juegos del hambre|2012|Jennifer Lawrence,Josh Hutcherson,Liam Hemsworth,Woody Harrelson,Elizabeth Banks|Shailene Woodley,Chris Hemsworth,Emma Watson
 ¿Qué pasó ayer?|2009|Bradley Cooper,Ed Helms,Zach Galifianakis,Ken Jeong|Will Ferrell,Jonah Hill,Owen Wilson`.split('\n').map(l => { const [t, y, si, no] = l.split('|'); return { t, y: +y, si: si.split(','), no: no.split(',') }; });
 
 // Fotos libres de Wikipedia, pedidas en el momento. Devuelve [{ n, img, autor }] o null si falta alguna.
-const PAGINA = { 'Chris Evans': 'Chris Evans (actor)', 'Oscar Martínez': 'Oscar Martínez (actor)', 'Pedro Alonso': 'Pedro Alonso (actor)' };
+const PAGINA = { 'Chris Evans': 'Chris Evans (actor)', 'Oscar Martínez': 'Oscar Martínez (actor)' };
 const wiki = async (q, lang = 'en') => (await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&${q}`, { signal: AbortSignal.timeout(7000) })).json();
 export async function fotos(nombres) {
   const d = (await wiki('redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pilicense=free&pithumbsize=500&titles=' + encodeURIComponent(nombres.map(n => PAGINA[n] || n).join('|')))).query, sig = {};
@@ -61,3 +61,36 @@ export async function autores(L) { // quién sacó cada foto y con qué licencia
   try { const d = (await wiki('prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CLicenseShortName&titles=' + encodeURIComponent(L.map(x => 'File:' + x.f).join('|')))).query, limpio = s => new DOMParser().parseFromString(s || '', 'text/html').body.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
     return [...new Set(d.pages.map(p => { const m = p.imageinfo?.[0]?.extmetadata; return m && `${limpio(m.Artist?.value) || 'autor sin datos'} (${limpio(m.LicenseShortName?.value)})`; }).filter(Boolean))].join(', '); } catch { return ''; }
 }
+
+// ¿Quién lo Dijo? — grupo de escenas parecidas | título | año | frase | original | fotograma (video/n) | clips con el momento de la frase: 0.5 = mitad del video, 55s = segundo 55
+export const DICHOS = `guerra|Apocalypse Now|1979|Me encanta el olor del napalm por la mañana.|I love the smell of napalm in the morning.|nx5N-4JvVyk/2|nx5N-4JvVyk@0.5 1RHo_ZG-YGo@0.85 Jts9suWIDlU@0.85
+guerra|Rescatando al soldado Ryan|1998|Ganátelo. Merecelo.|Earn this. Earn it.|4ojOXRrsUbY/1|4ojOXRrsUbY@0.6 AQSejG3TL7I@0.4
+guerra|Nacido para matar|1987|Este es mi fusil. Hay muchos iguales, pero este es mío.|This is my rifle. There are many like it, but this one is mine.|nkGIxGdZoYY/1|nkGIxGdZoYY@0.7 hy1-MIuekQE@0.5
+espadas|Gladiador|2000|¿No están entretenidos?|Are you not entertained?|mutgotxrcqg/1|mutgotxrcqg@0.6 BPNOdkLcL_g@0.8 eP2mKGdnUUw@0.8
+espadas|300|2006|¡Esto es Esparta!|This is Sparta!|5yvX3G-b78g/2|G7AinOjDiNQ@0.7 5yvX3G-b78g@0.75 UyIhxxvvy1Y@0.6
+espadas|Corazón valiente|1995|Podrán quitarnos la vida, pero jamás nos quitarán la libertad.|They may take our lives, but they'll never take our freedom!|MP53yPdcQoI/2|MP53yPdcQoI@0.8 Pw93KtPCqdA@0.8 G4Ym9zokSZo@0.75
+espadas|El señor de los anillos: La comunidad del anillo|2001|¡No puedes pasar!|You shall not pass!|3bReJswiMGM/1|3bReJswiMGM@55s
+espadas|El Imperio contraataca|1980|No. Yo soy tu padre.|No, I am your father.|m1q2lgZNc4U/1|m1q2lgZNc4U@150s
+espacio|Apolo 13|1995|Houston, tenemos un problema.|Houston, we have a problem.|C3J1AO9z0tA/3|C3J1AO9z0tA@0.5 YwG4F-16Tno@0.5 2KK9EPEVVhk@0.5
+espacio|2001: Odisea del espacio|1968|Lo siento, Dave. Me temo que no puedo hacerlo.|I'm sorry, Dave. I'm afraid I can't do that.|ARJ8cAGm6JE/1|ARJ8cAGm6JE@0.35
+espacio|Interestelar|2014|—No es posible. —No, es necesario.|It's not possible. No, it's necessary.|qsxmYkX2rns/1|qsxmYkX2rns@0.18 IMJRhnmKzQ0@0.25
+terror|El resplandor|1980|¡Aquí está Johnny!|Here's Johnny!|WDpipB4yehk/3|WDpipB4yehk@0.75 d1Zij68dJ_0@0.7 d-ABIIZV3vA@0.75
+terror|Sexto sentido|1999|Veo gente muerta.|I see dead people.|dsNjQhyvRnU/2|PWHsIOfMcg4@0.5 dsNjQhyvRnU@0.5 ZSNyiSetZ8Y@0.5
+terror|El exorcista|1973|¡El poder de Cristo te obliga!|The power of Christ compels you!|lpyg94OzHK0/2|lpyg94OzHK0@0.5 tDNCkcC47eQ@0.5
+gritos|Cuestión de honor|1992|¡No puedes con la verdad!|You can't handle the truth!|9FnO3igOkOk/1|9FnO3igOkOk@35s
+gritos|Jerry Maguire|1996|¡Muéstrame el dinero!|Show me the money!|FFrag8ll85w/1|FFrag8ll85w@90s
+gritos|Búsqueda implacable|2008|Voy a buscarte, voy a encontrarte y voy a matarte.|I will look for you, I will find you, and I will kill you.|jZOywn1qArI/2|jZOywn1qArI@0.7
+super|Batman: El caballero de la noche|2008|¿Por qué tan serio?|Why so serious?|TC_gixd1ZP0/2|TC_gixd1ZP0@60s
+super|Iron Man|2008|La verdad es que… yo soy Iron Man.|The truth is… I am Iron Man.|FRIUhO4MdGU/3|FRIUhO4MdGU@0.92 aNNdVZ-mVy4@0.9 tjTrFo-bITU@0.9
+super|El Hombre Araña|2002|Un gran poder conlleva una gran responsabilidad.|With great power comes great responsibility.|9ZITJouEeY8/2|9ZITJouEeY8@0.6 guuYU74wU70@0.7 E04cOwWVPbE@0.7
+super|Avengers: Endgame|2019|¡Avengers… unidos!|Avengers… assemble.|VjPMsdMmAAQ/1|VjPMsdMmAAQ@0.27 cT9mxZUQ2JM@0.3
+trajes|El padrino|1972|Le haré una oferta que no podrá rechazar.|I'm gonna make him an offer he can't refuse.|zsQwtcuomo4/2|zsQwtcuomo4@0.6 khJN0D-obEY@0.5 jPMWw4S0IEM@0.7
+accion|Terminator 2: El juicio final|1991|Hasta la vista, baby.|Hasta la vista, baby.|LRxaXmXvjnU/1|LRxaXmXvjnU@0.6 ExkqEmLUtnU@0.45 D9HSPW6lMHM@0.5
+felices|Titanic|1997|¡Soy el rey del mundo!|I'm the king of the world!|RGYLarfJcmg/2|RGYLarfJcmg@0.6 hQauP3VizI0@0.6 wcWVEShaGGo@0.6
+felices|Forrest Gump|1994|¡Corré, Forrest! ¡Corré!|Run, Forrest! Run!|bSMxl1V8FSg/2|bSMxl1V8FSg@40s
+animadas|Toy Story|1995|¡Al infinito y más allá!|To infinity and beyond!|2VSYmGSJtCA/1|2VSYmGSJtCA@0.4 LdMb9D9WF5k@0.5`.split('\n').map(l => { const [g, t, y, f, o, img, c] = l.split('|'); return { g, t, y: +y, f, o, img, clips: c.split(' ').map(x => { const [yt, m] = x.split('@'); return { yt, ...(m.endsWith('s') ? { seg: parseInt(m) } : { en: +m }) }; }) }; });
+// Escenas que solo están para confundir
+export const PARECIDAS = `guerra|La caída del halcón negro|0FC9jmh8eO8/1;espadas|Game of Thrones|KPLWWIOCOOQ/2;espacio|Star Wars|1g3_CFmnU7k/3;espacio|Avatar|5PSNL1qE6VY/2;terror|Psicosis|Wz719b9QUqY/2;terror|¡Huye!|DzfpyUB60YY/3;terror|El silencio de los inocentes|W6Mm8Sbe__o/3;gritos|Whiplash|7d_jQycdQGo/2;gritos|Breaking Bad|HhesaQXLuRY/2;super|Guasón|zAGVQLHvwOY/2;super|Deadpool|ONHBaC-pfsk/3;trajes|El origen|YoHD9XEInc0/1;trajes|El gran hotel Budapest|1Fg5iWmQjwk/2;trajes|Oppenheimer|uYPbbksJxIg/1;trajes|Pulp Fiction|s7EdQ4FqbhY/3;accion|John Wick|2AUmvWm5ZDQ/2;accion|Matrix|vKQi3bBA1y8/2;accion|Mad Max: Furia en el camino|hEJnMQG9ev8/3;accion|Kill Bill|7kSuas6mRpk/2;felices|La La Land|0pdqf4P9MB8/3;felices|Duna|8g18jFHCLXk/1;felices|¿Qué pasó ayer?|tcdUhdOlz9M/1;felices|The Truman Show|dlnmQbPGuls/2;animadas|Shrek|CwXOrWvPBPk/2;animadas|Buscando a Nemo|wZdpNglLbt8/3;animadas|El rey león|4sj1MT05lAA/2;animadas|Monsters, Inc.|CGbgaHoapFM/3;animadas|Ratatouille|NgsQ8mVkN8w/2;animadas|Up: Una aventura de altura|ORFWdXl_zJ4/2;animadas|Frozen|TbQm5doF_Uc/2`.split(';').map(l => { const [g, t, img] = l.split('|'); return { g, t, img }; });
+export const cuadro = img => `/api/cuadro/${img}?g=1`;
+// Baja las imágenes antes de arrancar el reloj. false si alguna no llega
+export const precarga = L => Promise.race([Promise.all(L.map(u => new Promise((ok, mal) => { const i = new Image(); i.onload = ok; i.onerror = mal; i.src = u; }))).then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 9000))]);

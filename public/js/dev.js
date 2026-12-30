@@ -1,6 +1,6 @@
 // Modo desarrollador: jugar cualquier casilla al toque, sin dado ni partida. Usa los mismos desafíos y reglas que el juego real.
 import { G, mundo, FICHAS, avance, turno, caer, pendientes, corten, puedeVideo, sumar, seguir, terminar, BOTS, cine, media, pausa, golpe, locutor, estado, pintar, todosEsperan, cancelar, rivales, esc, azar } from './pantalla.js';
-import { TIPOS, TABLERO } from './casillas.js'; import { icono } from './iconos.js'; import { apura } from './tiempo.js'; import { activarSonido, silenciar, musicaOn, son } from './sonido.js';
+import { DICHOS } from './elencos.js'; import { TIPOS, TABLERO } from './casillas.js'; import { icono } from './iconos.js'; import { apura } from './tiempo.js'; import { activarSonido, silenciar, musicaOn, son } from './sonido.js';
 const $ = s => document.querySelector(s), panel = $('#dev'), barra = $('#devBar');
 const GRUPOS = [['desafio', 'Desafíos'], ['castigo', 'Castigos'], ['premio', 'Premios']], LISTA = Object.keys(TIPOS).filter(t => t !== 'salida');
 const NOTAS = 'nms-notas-dev'; let notas = {}; try { notas = JSON.parse(localStorage.getItem(NOTAS)) || {}; } catch {}
@@ -48,6 +48,14 @@ async function probar(tipo) {
   termina();
 }
 
+// Recorre los clips de ¿Quién lo Dijo? y anota cuáles no se pueden ver en esta compu
+async function revisaClips() {
+  if (DEV.ocupado) return; empieza('Revisión de clips'); actual = null; const L = DICHOS.flatMap(d => d.clips.map((k, i) => ({ t: d.t, yt: k.yt, i }))), mal = [], sin = new Set(DICHOS.map(d => d.t));
+  try { await puedeVideo(); await cine.abre('quien', 'Reviso clip por clip. Tarda un par de minutos.'); for (let i = 0; i < L.length && !DEV.corto; i++) { cine.sub(`Clip ${i + 1} de ${L.length}: ${L[i].t}`); cine.video(true); if (await media.poner(L[i].yt, { mudo: true })) sin.delete(L[i].t); else mal.push(`${L[i].t} (${L[i].yt})`); } await cine.cierra(); } catch (e) { console.error(e); }
+  informe = DEV.corto ? '' : `Clips de ¿Quién lo Dijo?: andan ${L.length - mal.length} de ${L.length}.\n${sin.size ? 'Frases sin ningún clip: ' + [...sin].join(', ') + '.\n' : 'Todas las frases tienen al menos un clip que anda.\n'}${mal.length ? 'No andan: ' + mal.join(', ') : ''}`; termina();
+}
+let informe = '';
+
 // ================= panel =================
 let av; function aviso(t) { const e = $('#devAviso'); if (!e) return; e.textContent = t; clearTimeout(av); av = window.setTimeout(() => e.textContent = '', 5000); }
 function jugadores() {
@@ -68,7 +76,7 @@ async function copia() {
 function arma() {
   const y = panel.scrollTop; panel.innerHTML = `<header><h2>Modo desarrollador</h2><p>Tocá una casilla y se juega ya. Nadie tira el dado para llegar.</p><div class="bots"><button class="boton c" id="devCopia"></button><button class="boton r" id="devSale">Salir</button></div></header>
   <div id="devQuien" role="group" aria-label="Quién juega"></div><p id="devSala"></p><div id="devNota"></div><p id="devAviso" role="status"></p>
-  ${GRUPOS.map(([g, n]) => `<h3>${n}</h3><div class="rej">${LISTA.filter(t => TIPOS[t].g === g).map(t => `<button class="casDev" data-t="${t}" style="--col:${TIPOS[t].col}"><canvas width="128" height="128"></canvas><span><b>${TIPOS[t].n}</b><small></small></span></button>`).join('')}</div>`).join('')}<p class="pie">El popazo se prueba desde el celular: siempre tienen 3 pops. En «Contala como Puedas», si hay una sola persona, cuenta ella y un bot escucha.</p>`;
+  ${GRUPOS.map(([g, n]) => `<h3>${n}</h3><div class="rej">${LISTA.filter(t => TIPOS[t].g === g).map(t => `<button class="casDev" data-t="${t}" style="--col:${TIPOS[t].col}"><canvas width="128" height="128"></canvas><span><b>${TIPOS[t].n}</b><small></small></span></button>`).join('')}</div>`).join('')}${informe ? `<div id="devInf"><textarea rows="5" readonly aria-label="Resultado de la revisión">${esc(informe)}</textarea></div>` : ''}<p class="pie"><button class="boton c" id="devClips">Revisar clips de ¿Quién lo Dijo?</button></p><p class="pie">El popazo se prueba desde el celular: siempre tienen 3 pops. En «Contala como Puedas», si hay una sola persona, cuenta ella y un bot escucha.</p>`;
   panel.querySelectorAll('.casDev').forEach(b => icono(b.firstChild.getContext('2d'), b.dataset.t, 64, 64, 116)); jugadores(); libreta(); marcas(); panel.scrollTop = actual ? 0 : y;
 }
-panel.onclick = e => { const b = e.target.closest('button'); if (!b) return; son('clic'); if (b.dataset.t) return probar(b.dataset.t); if (b.dataset.q) { quien = b.dataset.q; return jugadores(); } if (b.id === 'devSale') terminar(); if (b.id === 'devCopia') copia(); };
+panel.onclick = e => { const b = e.target.closest('button'); if (!b) return; son('clic'); if (b.dataset.t) return probar(b.dataset.t); if (b.dataset.q) { quien = b.dataset.q; return jugadores(); } if (b.id === 'devSale') terminar(); if (b.id === 'devCopia') copia(); if (b.id === 'devClips') revisaClips(); };

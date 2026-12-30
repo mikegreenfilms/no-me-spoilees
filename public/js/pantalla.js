@@ -37,7 +37,7 @@ export function pedir(j, vista, { seg = 40, valida, evento, bot } = {}) {
   });
 }
 export const cancelar = j => pend.get(j.id)?.listo(null), aviso = (j, m) => !j.bot && red.manda(j.id, m);
-function robot(v) { switch (v.v) { case 'tirar': return { v: { f: Math.random() } }; case 'votar': return { v: Math.random() < .66 }; case 'opciones': return { v: Math.random() < .5 && v.ok != null ? v.ok : Math.random() * v.ops.length | 0, ms: 2500 + Math.random() * 5000 }; case 'elegir': return { v: azar(v.ops).id }; default: return { v: null }; } }
+function robot(v) { switch (v.v) { case 'tirar': return { v: { f: Math.random() } }; case 'votar': return { v: Math.random() < .66 }; case 'fotos': case 'opciones': return { v: Math.random() < .5 && v.ok != null ? v.ok : Math.random() * v.ops.length | 0, ms: 2500 + Math.random() * 5000 }; case 'elegir': return { v: azar(v.ops).id }; default: return { v: null }; } }
 
 function llega(id, m) {
   const j = yo(id);
