@@ -12,6 +12,7 @@ export const TIPOS = {
   emoji:    { n:'Jeroglífico Millennial', g:'desafio', col:C.azul, d:'Una peli contada en emojis. Descifrala.', c:'La tele muestra una peli contada en emojis. Adiviná cuál es.' },
   mimica:   { n:'Mimo sin Presupuesto', g:'desafio', col:C.tomate, d:'Actuala sin hablar. Que la adivinen los demás.', c:'Te toca una peli en secreto. Actuala sin hablar: si alguien la escribe en su celular, ganan los dos.' },
   traductor:{ n:'El Traductor Borracho', g:'desafio', col:C.menta, d:'Así la titularon en castellano. ¿Cuál es la original?', c:'Sale el título que le pusieron en castellano. Elegí el original entre cuatro.' },
+  contala:  { n:'Contala como Puedas', g:'desafio', col:C.menta, d:'Otro jugador te cuenta una peli sin decir las palabras prohibidas. Vos adivinás.', c:'Otro jugador te describe una peli sin decir el título ni 5 palabras prohibidas. Tenés 1 minuto para adivinarla en voz alta. Si sale, avanzás 2 y quien te la contó avanza 1. Si no, retroceden 1 los dos.' },
   duelo:    { n:'Piña por la Última Butaca', g:'desafio', col:'#5a34d6', d:'Elegís rival. Cuando se cierra la claqueta, gana el primero que toca.', c:'Elegís a un rival. Cuando se cierra la claqueta, gana el primero que toca el celular. Si te adelantás, perdés.' },
   orden:    { n:'Cronología de Videoclub', g:'desafio', col:C.chicle, d:'Ordená cuatro pelis de la más vieja a la más nueva.', c:'Te tocan cuatro pelis. Ordenalas de la más vieja a la más nueva.' },
   spoiler:  { n:'Te Spoilearon el Final', g:'castigo', col:'#5a34d6', d:'Tirá el dado: retrocedés lo que salga.', c:'Tirás el dado y retrocedés lo que salga.' },
@@ -27,8 +28,8 @@ export const TIPOS = {
   colado:   { n:'Dos Nenes en un Sobretodo', g:'premio', col:C.menta, d:'Te colás: cambiás de lugar con quien va justo adelante.', c:'Cambiás de lugar con el jugador que va justo adelante.' },
 };
 export const TABLERO = ['salida',
-  'foto','tia','emoji','musica','pop','oreja','spoiler','cinco','doblaje','traductor','duelo','alfombra',
+  'foto','tia','emoji','musica','pop','contala','spoiler','cinco','doblaje','traductor','duelo','alfombra',
   'foley','tanda','foto','mimica','orden','musica','prenda','oreja','doble','tia','doblaje','sombrero',
-  'cinco','emoji','colado','foley','foto','reboot','musica','traductor','riesgo','oreja','critico','mimica',
-  'doblaje','duelo','spoiler','foto','pop','cinco','tia','tanda','orden','riesgo','musica','spoiler'];
+  'contala','emoji','colado','foley','foto','reboot','musica','traductor','riesgo','oreja','critico','mimica',
+  'doblaje','duelo','spoiler','contala','pop','cinco','tia','tanda','orden','riesgo','musica','spoiler'];
 export const META = TABLERO.length; // el centro

@@ -28,6 +28,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 - En los desafíos de adivinar juegan todos. Si el de turno falla, el primero que acertó le roba la escena y avanza 1.
 - **Pops:** todos arrancan con uno. Con 2 pops sumás +2 a tu tirada (empujón) o hacés retroceder 2 a un rival (popazo).
 - En las votaciones, el empate favorece al jugador.
+- **Pausa:** botón en la tele (o la tecla P) y en cada celular. Volver al menú termina la partida y cierra la sala; para volver a jugar hay que crear otra.
 - **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado y al centro se entra con el número justo).
 
 | Desafío | Qué hay que hacer |
@@ -42,6 +43,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 | Jeroglífico Millennial | Una peli en emojis |
 | Mimo sin Presupuesto | Actuarla sin hablar |
 | El Traductor Borracho | Del título en castellano al original |
+| Contala como Puedas | Otro jugador te cuenta una peli sin decir el título ni 5 palabras prohibidas. Un minuto: si sale, avanzás 2 y quien contó avanza 1; si no, retroceden 1 los dos |
 | Piña por la Última Butaca | Duelo de reflejos contra quien elijas |
 | Cronología de Videoclub | Ordenar cuatro pelis por año |
 

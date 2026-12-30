@@ -1,11 +1,12 @@
 // Los desafíos. Cada uno recibe al jugador de turno y devuelve { ok, robo?, listo? }
 import { G, cine, pedir, espera, todosEsperan, cancelar, aviso, rivales, azar, mezcla, esc, pausa, golpe, locutor, estado, pintar } from './pantalla.js';
+import { pon as setTimeout, saca as clearTimeout, ahora } from './tiempo.js';
 import * as M from './media.js'; import { son } from './sonido.js'; import { iconoCanvas } from './iconos.js';
-import { PELIS, ESCENAS, FOLEY, ACTORES, TRADUCTOR, acierta } from './contenido.js';
+import { PELIS, ESCENAS, FOLEY, ACTORES, TRADUCTOR, PROHIBIDAS, acierta } from './contenido.js';
 const usadas = {}; // no repite hasta agotar el mazo
 function saca(k, lista) { const u = usadas[k] ||= new Set(); if (u.size >= lista.length) u.clear(); const l = lista.map((_, i) => i).filter(i => !u.has(i)), i = azar(l); u.add(i); return lista[i]; }
 const BOT = { adivinar: ['tia', 'emoji', 'traductor'], cambio: { foto: 'emoji', oreja: 'tia', musica: 'traductor', doblaje: 'mimica' } };
-export const retoParaBot = t => ({ musica: 'traductor', doblaje: 'emoji', foley: 'tia', cinco: 'orden', mimica: 'emoji' })[t] || t;
+export const retoParaBot = t => ({ musica: 'traductor', doblaje: 'emoji', foley: 'tia', cinco: 'orden', mimica: 'emoji', contala: 'tia' })[t] || t;
 export const sinVideoCambio = (t, bot) => { const c = BOT.cambio[t] || t; return bot ? retoParaBot(c) : c; };
 const n = j => esc(j.nombre);
 
@@ -32,9 +33,9 @@ async function videoSano(k, lista, op) { for (let i = 0; i < 5; i++) { const p =
 
 export const RETOS = {
   async foto(j) {
-    await cine.abre('foto', 'Te olvidaste los lentes: guiate por colores, formas y movimiento.'); todosEsperan('Limpiando los lentes…'); cine.pon('<div class="g">Rebobinando…</div>', '#ff8fcb');
+    await cine.abre('foto', 'Te olvidaste los lentes: guiate por las siluetas, los colores y el movimiento.'); todosEsperan('Limpiando los lentes…'); cine.pon('<div class="g">Rebobinando…</div>', '#ff8fcb');
     const x = await videoSano('foto', PELIS, { mudo: true, vel: .25, azar: true }); if (!x) { await cine.cierra(); return RETOS.emoji(j); }
-    M.bucle(x.s, 1.1); cine.pon(''); cine.video(true, { entero: false, miope: true }); cine.enfoca(5, 2.2, 36); /* mejora apenas: letras y caras siguen sin distinguirse */ const r = await adivinar(j, x.p, 38, {}); await revela(x.p, r, j); await cine.cierra(); return r;
+    M.bucle(x.s, 1.1); cine.pon(''); cine.video(true, { entero: false, miope: true }); cine.enfoca(1.5, 1, 36); /* se adivinan siluetas y colores; las letras no */ const r = await adivinar(j, x.p, 38, {}); await revela(x.p, r, j); await cine.cierra(); return r;
   },
   async oreja(j) {
     await cine.abre('oreja', 'Paren la oreja: suena una vez, diez segundos.'); todosEsperan('Silencio, que va a sonar'); cine.pon('<div class="g">Buscando el casete…</div>', '#9be3b8'); let p, a;
@@ -69,7 +70,7 @@ export const RETOS = {
     let desde = x.s, ocupado = false; const cartelito = () => cine.pon(`<div class="placa"><small>${esc(x.p.t)}</small>${esc(x.p.n)}</div>`); M.bucle(desde, D); cartelito(); cine.video(true);
     const g = await pedir(j, { v: 'grabar', titulo: x.p.n, peli: x.p.t, dur: D }, { seg: 110, evento: async e => {
       if (ocupado) return; if (e === 'mover') { desde = (desde + 10) % Math.max(20, M.duracion() - D - 2); M.bucle(desde, D); M.ir(desde); }
-      if (e === 'listo') { ocupado = true; M.bucle(null); for (const c of ['3', '2', '1']) { cine.pon(`<div class="golpe relieve">${c}</div>`); son('tic'); aviso(j, { t: 'cuenta', c }); await pausa(800); } cine.pon('<div class="placa">● GRABANDO</div>'); await M.poner(x.p.yt, { desde, mudo: true }); aviso(j, { t: 'graba', dur: D }); await pausa(D * 1000); cine.pon(''); M.bucle(desde, D); cartelito(); ocupado = false; } } });
+      if (e === 'listo') { ocupado = G.sinPausa = true; M.bucle(null); for (const c of ['3', '2', '1']) { cine.pon(`<div class="golpe relieve">${c}</div>`); son('tic'); aviso(j, { t: 'cuenta', c }); await pausa(800); } cine.pon('<div class="placa">● GRABANDO</div>'); await M.poner(x.p.yt, { desde, mudo: true }); aviso(j, { t: 'graba', dur: D }); await pausa(D * 1000); cine.pon(''); M.bucle(desde, D); cartelito(); ocupado = G.sinPausa = false; } } });
     M.bucle(null); espera(j, 'Al estudio de sonido…'); const a = g?.url && /^\/api\/audio\/[\w-]+$/.test(g.url) ? await M.cargarAudio(g.url) : null; if (!a) { cine.sub('No llegó ninguna grabación.'); await pausa(2000); await cine.cierra(); return { ok: false }; }
     cine.sub(`Con las voces de ${j.nombre}`); son('claqueta'); await M.poner(x.p.yt, { desde, mudo: true }); cine.pon(`<div class="placa"><small>Voces adicionales y dignidad perdida</small>${n(j)}</div>`); await M.sonarAudio(a); await pausa(D * 1000 + 400); M.pararAudio();
     cine.sub('Y así era de verdad'); cine.pon('<div class="placa">Versión original</div>'); await M.poner(x.p.yt, { desde, mudo: false }); await pausa(D * 1000); M.parar(); cine.video(false); cine.pon('<div class="g">¿Se pareció?</div>', '#ffc4e4'); const ok = await votacion(j, '¿El doblaje quedó igual o parecido?', 'Clavado', 'Otra película'); await cine.cierra(); return { ok };
@@ -89,10 +90,22 @@ export const RETOS = {
     const pin = () => { cine.pon(`<div class="g">${esc(a)}</div><div class="cinco">${[0, 1, 2, 3, 4].map(i => `<canvas width="160" height="160" class="${i < k ? 'on' : ''}"></canvas>`).join('')}</div>`, '#9be3b8'); document.querySelectorAll('.cinco canvas').forEach(c => c.getContext('2d').drawImage(iconoCanvas('pop', 160), 0, 0)); }; pin(); cine.cuenta(seg); son('claqueta'); if (juez !== j) espera(j, `¡Decilas en voz alta! ${a}, cinco títulos.`);
     const v = await pedir(juez, { v: 'juez', titulo: `Títulos con ${a}`, de: juez === j ? 'vos' : j.nombre, lista: l }, { seg, evento: e => { k = Math.max(0, Math.min(5, e | 0)); pin(); son('pop'); if (k >= 5) cancelar(juez); } }); cine.cuenta(0); espera(juez); const ok = k >= 5; cine.sub(ok ? '¡Cinco de cinco!' : `Quedó en ${k}. Algunas eran: ${mezcla(l).slice(0, 3).join(', ')}.`); son(ok ? 'gana' : 'pierde'); await pausa(3600); await cine.cierra(); return { ok };
   },
+  // Uno cuenta sin decir las prohibidas, el de turno adivina en voz alta. Con más de 2 jugadores, el resto ve la tarjeta y controla.
+  async contala(j) {
+    const i = G.jug.indexOf(j), narra = [...G.jug.slice(i + 1), ...G.jug.slice(0, i)].find(x => x.vivo && !x.bot); if (!narra) return RETOS.tia(j);
+    const p = saca('contala', PELIS.filter(q => PROHIBIDAS[q.t])), malas = PROHIBIDAS[p.t], seg = 60, testigos = rivales(j).filter(r => r !== narra);
+    await cine.abre('contala', `${narra.nombre} cuenta. ${j.nombre} adivina en voz alta.`); todosEsperan('Preparados…'); cine.butacas([j, narra]); cine.pon(`<div class="g">${n(j)}, no mires los otros celulares</div><p>${n(narra)} está leyendo la tarjeta. Empieza en 5 segundos.</p>`, '#9be3b8');
+    const tarjeta = { titulo: p.t, y: p.y, malas }; pedir(narra, { v: 'narrar', ...tarjeta, espera: true, de: j.nombre }, { seg: 5 }); testigos.forEach(t => espera(t, 'Ahora ves la tarjeta')); await pausa(5000); cancelar(narra);
+    cine.pon(`<div class="g">${n(narra)} le cuenta una peli a ${n(j)}</div><div id="granCuenta">${seg}</div><p>Sin decir el título ni las 5 palabras prohibidas</p>`, '#9be3b8'); cine.cuenta(seg); son('claqueta');
+    const T = testigos.map(t => pedir(t, { v: 'narrar', ...tarjeta, testigo: true, de: j.nombre, cuenta: narra.nombre }, { seg })), A = pedir(j, { v: 'escucha', de: narra.nombre }, { seg }), v = await pedir(narra, { v: 'narrar', ...tarjeta, de: j.nombre }, { seg });
+    [j, ...testigos].forEach(cancelar); await Promise.all([A, ...T]); cine.cuenta(0); const ok = v === 'bien'; for (const x of [j, narra]) cine.marca(x, ok ? 'ok' : 'mal', ok ? '✓' : '✗'); todosEsperan(ok ? '¡La sacaron!' : v === 'mal' ? '¡Palabra prohibida!' : 'Se acabó el tiempo');
+    cine.sub(ok ? `¡${j.nombre} la adivinó!` : v === 'mal' ? `¡${narra.nombre} dijo una palabra prohibida!` : 'Se acabó el minuto'); son(ok ? 'gana' : 'pierde');
+    cine.pon(`<p>${ok ? 'Era' : 'La peli era'}</p><div class="g">${esc(p.t)}</div><div class="malas">${malas.map(m => `<span>${esc(m)}</span>`).join('')}</div>`, ok ? '#9be3b8' : '#ffb1a6'); await pausa(4200); await cine.cierra(); return { ok, narra };
+  },
   async duelo(j) {
     const V = rivales(j); if (!V.length) return { ok: true }; todosEsperan(`${j.nombre} busca a quién pegarle`, j); const id = V.length === 1 ? V[0].id : await pedir(j, { v: 'elegir', titulo: '¿Contra quién?', ops: V.map(r => ({ id: r.id, nombre: r.nombre, ficha: r.ficha })) }, { seg: 20 }), r = V.find(x => x.id === id) || azar(V);
     await cine.abre('duelo', 'Cuando la claqueta se cierre, tocá. Si te adelantás, perdés.'); todosEsperan(`${j.nombre} contra ${r.nombre}`); cine.butacas([j, r]); cine.pon(`<div class="g">${n(j)} contra ${n(r)}</div><p>Dedo listo…</p>`, '#ffd36e'); const D = 2400 + Math.random() * 4200, T = {};
-    const pide = x => pedir(x, { v: 'duelo' }, { seg: 14, bot: () => ({ v: 270 + Math.random() * 420, ms: 300 }) }).then(v => { T[x.id] = v === null ? 9999 : +v; }); const P = [pide(j), pide(r)]; await pausa(1200); const t = setTimeout(() => { if (!(T[j.id] < 0 || T[r.id] < 0)) { for (const x of [j, r]) aviso(x, { t: 'ya' }); cine.pon('<div class="golpe relieve">¡TOCÁ!</div>', '#f0432e'); son('claqueta'); } }, D);
-    await Promise.race([Promise.all(P), new Promise(ok => { const i = setInterval(() => { if (T[j.id] < 0 || T[r.id] < 0) { clearInterval(i); clearTimeout(t); ok(); } }, 60); setTimeout(() => clearInterval(i), 16000); })]); cancelar(j); cancelar(r); await Promise.all(P); clearTimeout(t); const a = T[j.id], b = T[r.id], ok = a < 0 ? false : b < 0 ? true : a <= b, tx = v => v < 0 ? 'se adelantó' : v > 9000 ? 'se durmió' : `${Math.round(v)} ms`; const g = ok ? j : r; cine.pon(`<div class="g">${n(g)} se queda con la butaca</div><p>${n(j)}: ${tx(a)}. ${n(r)}: ${tx(b)}.</p>`, '#9be3b8'); cine.marca(g, 'ok', '✓'); son('gana'); await pausa(3200); await cine.cierra(); todosEsperan(''); return { ok, robo: ok ? null : r };
+    const pide = x => pedir(x, { v: 'duelo' }, { seg: 14, bot: () => ({ v: 270 + Math.random() * 420, ms: 300 }) }).then(v => { T[x.id] = v === null ? 9999 : +v; }); const P = [pide(j), pide(r)]; await pausa(1200); const t = setTimeout(() => { if (!(T[j.id] < 0 || T[r.id] < 0)) { G.sinPausa = true; for (const x of [j, r]) aviso(x, { t: 'ya' }); cine.pon('<div class="golpe relieve">¡TOCÁ!</div>', '#f0432e'); son('claqueta'); } }, D);
+    await Promise.race([Promise.all(P), new Promise(ok => { const i = setInterval(() => { if (T[j.id] < 0 || T[r.id] < 0) { clearInterval(i); clearTimeout(t); ok(); } }, 60); setTimeout(() => clearInterval(i), 16000); })]); cancelar(j); cancelar(r); await Promise.all(P); clearTimeout(t); G.sinPausa = false; const a = T[j.id], b = T[r.id], ok = a < 0 ? false : b < 0 ? true : a <= b, tx = v => v < 0 ? 'se adelantó' : v > 9000 ? 'se durmió' : `${Math.round(v)} ms`; const g = ok ? j : r; cine.pon(`<div class="g">${n(g)} se queda con la butaca</div><p>${n(j)}: ${tx(a)}. ${n(r)}: ${tx(b)}.</p>`, '#9be3b8'); cine.marca(g, 'ok', '✓'); son('gana'); await pausa(3200); await cine.cierra(); todosEsperan(''); return { ok, robo: ok ? null : r };
   },
 };

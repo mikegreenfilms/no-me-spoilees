@@ -1,6 +1,7 @@
 // Efectos y música sintetizados: no hay archivos de audio.
 let ac, maestro, ruido, musica, volMus = .5, silencio = false;
 export function activarSonido() { if (ac) { ac.resume(); return; } ac = new (window.AudioContext || window.webkitAudioContext)(); maestro = ac.createGain(); maestro.gain.value = silencio ? 0 : .5; maestro.connect(ac.destination); ruido = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+export const congelarSonido = si => { if (ac) si ? ac.suspend() : ac.resume(); };
 export const silenciar = s => { silencio = s; if (maestro) maestro.gain.value = s ? 0 : .5; };
 function n(f, t, d, tipo = 'triangle', v = .3, f2, sal = maestro) { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(sal); o.start(t); o.stop(t + d + .02); }
 function r(t, d, v, f, q = 1, tipo = 'bandpass', sal = maestro) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = ruido; b.type = tipo; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(b).connect(g).connect(sal); s.start(t, Math.random() * .5, d + .05); }

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url'; import { WebSocketServer } from 'ws'; impor
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PUERTO = process.env.PORT || 3000;
 const MIME = { html:'text/html; charset=utf-8', js:'text/javascript', css:'text/css', json:'application/json', glb:'model/gltf-binary', webp:'image/webp', hdr:'application/octet-stream', woff2:'font/woff2', svg:'image/svg+xml', png:'image/png' };
-const salas = new Map(), audios = new Map(), cacheMusica = new Map(), comprimidos = new Map();
+const salas = new Map(), audios = new Map(), cacheMusica = new Map(), comprimidos = new Map(), cerradas = new Map(); // cerradas: códigos que ya terminaron y no se reusan
 
 const ipLocal = () => { const c = []; for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) c.push([/^(wl|wi-?fi|en|eth)/i.test(n) ? 0 : 1, i.address]); return c.sort((a, b) => a[0] - b[0])[0]?.[1]; };
 const json = (r, o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
@@ -57,29 +57,31 @@ const srv = http.createServer(async (q, r) => {
 const wss = new WebSocketServer({ server: srv, maxPayload: 256 * 1024 });
 const manda = (ws, o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
 const LETRAS = 'BCDFGHJKLMNPQRSTVWXZ'; // sin vocales: evita que el azar escriba groserías
-const codigoNuevo = () => { let c; do c = Array.from({ length: 4 }, () => LETRAS[crypto.randomInt(LETRAS.length)]).join(''); while (salas.has(c)); return c; };
+const codigoNuevo = () => { let c; do c = Array.from({ length: 4 }, () => LETRAS[crypto.randomInt(LETRAS.length)]).join(''); while (salas.has(c) || cerradas.has(c)); return c; };
 
 wss.on('connection', ws => {
   ws.faltas = 0; ws.on('pong', () => ws.faltas = 0); ws.on('error', () => {});
   ws.on('message', d => {
     let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'crear') { // la pantalla abre (o recupera) una sala
-      let s = salas.get(m.codigo); if (!s || s.clave !== m.clave) { const pide = String(m.codigo || ''), codigo = /^[B-Z]{4}$/.test(pide) && !salas.has(pide) ? pide : codigoNuevo(); /* si el hosting se reinició, la sala vuelve con el mismo código */ s = { codigo, clave: crypto.randomUUID(), cels: new Map() }; salas.set(codigo, s); }
+      let s = salas.get(m.codigo); if (!s || s.clave !== m.clave) { const pide = String(m.codigo || ''), codigo = /^[B-Z]{4}$/.test(pide) && !salas.has(pide) && !cerradas.has(pide) ? pide : codigoNuevo(); /* si el hosting se reinició, la sala vuelve con el mismo código */ s = { codigo, clave: crypto.randomUUID(), cels: new Map() }; salas.set(codigo, s); }
       clearTimeout(s.cierre); s.tv = ws; ws.sala = s; ws.tv = true; manda(ws, { t: 'sala', codigo: s.codigo, clave: s.clave }); for (const id of s.cels.keys()) manda(ws, { t: 'conecta', de: id }); return;
     }
     if (m.t === 'vivo') return; // latido: mantiene despierto un hosting gratis mientras hay sala
     if (m.t === 'unir') {
-      const s = salas.get(String(m.codigo || '').toUpperCase()); if (!s) return manda(ws, { t: 'error', e: 'No existe esa sala. Fijate el código en la pantalla.' });
+      const cod = String(m.codigo || '').toUpperCase(), s = salas.get(cod); if (!s && cerradas.has(cod)) return manda(ws, { t: 'cerrada' }); if (!s) return manda(ws, { t: 'error', e: 'No existe esa sala. Fijate el código en la pantalla.' });
       const id = String(m.id || '').slice(0, 40); if (!id) return; const viejo = s.cels.get(id); if (viejo && viejo !== ws) { viejo.sala = null; viejo.close(); }
       if (s.cels.size >= 16 && !viejo) return manda(ws, { t: 'error', e: 'La sala está llena.' });
       ws.sala = s; ws.cid = id; s.cels.set(id, ws); manda(ws, { t: 'dentro', codigo: s.codigo }); manda(s.tv, { t: 'conecta', de: id }); return;
     }
     const s = ws.sala; if (!s) return;
+    if (m.t === 'cerrar' && ws.tv) { clearTimeout(s.cierre); salas.delete(s.codigo); cerradas.set(s.codigo, 1); setTimeout(() => cerradas.delete(s.codigo), 6 * 36e5).unref(); for (const c of s.cels.values()) { c.sala = null; manda(c, { t: 'cerrada' }); c.close(); } ws.sala = null; return; }
     if (ws.tv) { if (m.a === '*') for (const c of s.cels.values()) manda(c, m.m); else manda(s.cels.get(m.a), m.m); }
     else manda(s.tv, { t: 'msg', de: ws.cid, m: m.m });
   });
   ws.on('close', () => {
     const s = ws.sala; if (!s) return;
+    if (m.t === 'cerrar' && ws.tv) { clearTimeout(s.cierre); salas.delete(s.codigo); cerradas.set(s.codigo, 1); setTimeout(() => cerradas.delete(s.codigo), 6 * 36e5).unref(); for (const c of s.cels.values()) { c.sala = null; manda(c, { t: 'cerrada' }); c.close(); } ws.sala = null; return; }
     if (ws.tv) { if (s.tv === ws) { s.tv = null; for (const c of s.cels.values()) manda(c, { t: 'sinpantalla' }); s.cierre = setTimeout(() => { if (!s.tv) { for (const c of s.cels.values()) c.close(); salas.delete(s.codigo); } }, 5 * 60e3); } }
     else if (s.cels.get(ws.cid) === ws) { s.cels.delete(ws.cid); manda(s.tv, { t: 'desconecta', de: ws.cid }); }
   });

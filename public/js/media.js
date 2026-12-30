@@ -1,5 +1,6 @@
 // Video (reproductor oficial de YouTube) y audio en la pantalla grande.
 import { buscarCanciones } from './buscar.js';
+import { pon as setTimeout, saca as clearTimeout } from './tiempo.js';
 let api, player, listo, caja, volumen = 85; export let hayVideo = true;
 export const sinVideo = () => { hayVideo = false; };
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -12,7 +13,7 @@ function cargarApi() {
 export async function prepararVideo(el) {
   caja = el; try { await cargarApi(); } catch { return false; }
   if (player) return true; const d = document.createElement('div'); el.append(d);
-  listo = new Promise(ok => { player = new YT.Player(d, { width: '100%', height: '100%', host: 'https://www.youtube.com', playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1, autoplay: 1, mute: 1, cc_load_policy: 0, origin: location.origin }, events: { onReady: () => ok(true), onStateChange: e => cambios.forEach(f => f(e.data)), onError: e => errores.forEach(f => f(e.data)) } }); setTimeout(() => ok(false), 12000); });
+  listo = new Promise(ok => { player = new YT.Player(d, { width: '100%', height: '100%', host: 'https://www.youtube.com', playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1, autoplay: 1, mute: 1, cc_load_policy: 0, origin: location.origin }, events: { onReady: () => ok(true), onStateChange: e => { if (quieto && e.data === 1) { seguia = true; player.pauseVideo(); return; } cambios.forEach(f => f(e.data)); }, onError: e => errores.forEach(f => f(e.data)) } }); setTimeout(() => ok(false), 12000); });
   return listo;
 }
 const cambios = new Set(), errores = new Set();
@@ -24,6 +25,9 @@ export async function poner(id, { desde = 0, mudo = true, vel = 1 } = {}) {
     cambios.add(c); errores.add(x); player.mute(); player.loadVideoById({ videoId: id, startSeconds: Math.max(0, desde) });
   });
 }
+// Pausa del juego: frena video y audio, y después sigue solo lo que estaba sonando
+let quieto = false, seguia = false, sonaba = false;
+export function congelar(si) { quieto = si; if (si) { seguia = [1, 3].includes(player?.getPlayerState?.()); if (seguia) player.pauseVideo(); sonaba = !!au && !au.paused; au?.pause(); } else { if (seguia) player.playVideo(); if (sonaba) au?.play().catch(() => {}); } }
 export const duracion = () => player?.getDuration?.() || 0;
 export const ir = s => player?.seekTo?.(s, true);
 export const velocidad = v => player?.setPlaybackRate?.(v);
@@ -35,5 +39,5 @@ export async function ponerAlAzar(id, op = {}) { const ok = await poner(id, { ..
 
 let au; export function pararAudio() { if (au) { au.pause(); au.src = ''; au = null; } }
 export function cargarAudio(url) { pararAudio(); const a = au = new Audio(); a.preload = 'auto'; a.src = url; return new Promise(ok => { const t = setTimeout(() => ok(null), 8000); a.oncanplay = () => { clearTimeout(t); ok(a); }; a.onerror = () => { clearTimeout(t); ok(null); }; a.load(); }); }
-export async function sonarAudio(a, desde = 0) { if (!a) return false; try { if (desde && isFinite(a.duration)) a.currentTime = Math.min(desde, Math.max(0, a.duration - 1)); await a.play(); return true; } catch { return false; } }
+export async function sonarAudio(a, desde = 0) { if (!a) return false; if (quieto) { sonaba = true; return true; } try { if (desde && isFinite(a.duration)) a.currentTime = Math.min(desde, Math.max(0, a.duration - 1)); await a.play(); return true; } catch { return false; } }
 export const buscarMusica = q => buscarCanciones(q).catch(() => []);
