@@ -2,7 +2,7 @@ import { C } from './iconos.js';
 // Qué hay en cada casilla. grupo: desafio | castigo | premio
 export const TIPOS = {
   salida:   { n:'La Fila de la Boletería', g:'premio', col:C.azul, d:'Acá arranca todo. Nadie se cuela (todavía).' },
-  foto:     { n:'El Fotograma Miope', g:'desafio', col:C.azul, d:'Un minuto al azar de una peli al azar, y encima sin lentes. ¿Cuál es?', c:'Se ve borroso un momento al azar de una peli y se va aclarando. Escribí el título antes de que termine el tiempo. Tenés 3 intentos.' },
+  foto:     { n:'El Fotograma Miope', g:'desafio', col:C.azul, d:'Un minuto al azar de una peli al azar, y encima sin lentes. ¿Cuál es?', c:'Ves un momento al azar de una peli como si te faltaran los lentes: todo difuminado. Guiate por los colores, las formas y el movimiento. Tenés 3 intentos.' },
   musica:   { n:'Musicalizador Trucho', g:'desafio', col:C.mostaza, d:'Escena muda, canción a elección. Si la sala se ríe, ganás.', c:'Sale una escena muda. Elegí una canción en tu celular y en qué segundo entra. Se estrena en la tele y los demás votan si dio risa.' },
   doblaje:  { n:'Doblaje de Dudosa Calidad', g:'desafio', col:C.chicle, d:'Le sacamos el audio a una escena famosa. Grabá las voces vos.', c:'Sale una escena famosa sin sonido. Grabá los diálogos con tu celular, comparen con la original y los demás votan si se parece.' },
   oreja:    { n:'Oreja de Tísico', g:'desafio', col:C.menta, d:'Diez segundos de música. Decí de qué peli o serie es.', c:'Suenan 10 segundos de una banda sonora. Decí de qué peli o serie es. Después se revela en pantalla.' },

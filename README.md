@@ -26,13 +26,13 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 - La casilla donde caés manda: desafío, castigo o premio.
 - **Ganás el desafío:** +2 casilleros y un pop. **Lo perdés:** −1. Esos movimientos no activan la casilla nueva.
 - En los desafíos de adivinar juegan todos. Si el de turno falla, el primero que acertó le roba la escena y avanza 1.
-- **Pops:** todos arrancan con uno. Con 2 pops sumás +2 a tu tirada (empujón) o hacés retroceder 2 a un rival (pochoclazo).
+- **Pops:** todos arrancan con uno. Con 2 pops sumás +2 a tu tirada (empujón) o hacés retroceder 2 a un rival (popazo).
 - En las votaciones, el empate favorece al jugador.
 - **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado y al centro se entra con el número justo).
 
 | Desafío | Qué hay que hacer |
 |---|---|
-| El Fotograma Miope | Un minuto al azar de una peli al azar, borroso, que se va aclarando |
+| El Fotograma Miope | Un minuto al azar de una peli al azar, todo difuminado, como sin lentes |
 | Musicalizador Trucho | Elegir canción y en qué segundo entra sobre una escena muda. Vota la sala |
 | Doblaje de Dudosa Calidad | Grabar las voces de una escena famosa sin sonido. Después suena la original y se vota |
 | Oreja de Tísico | Diez segundos de música: ¿de qué es? |

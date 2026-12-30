@@ -32,9 +32,9 @@ async function videoSano(k, lista, op) { for (let i = 0; i < 5; i++) { const p =
 
 export const RETOS = {
   async foto(j) {
-    await cine.abre('foto', 'Se va aclarando de a poco. Escribí el título apenas lo tengas.'); todosEsperan('Limpiando los lentes…'); cine.pon('<div class="g">Rebobinando…</div>', '#ff8fcb');
+    await cine.abre('foto', 'Te olvidaste los lentes: guiate por colores, formas y movimiento.'); todosEsperan('Limpiando los lentes…'); cine.pon('<div class="g">Rebobinando…</div>', '#ff8fcb');
     const x = await videoSano('foto', PELIS, { mudo: true, vel: .25, azar: true }); if (!x) { await cine.cierra(); return RETOS.emoji(j); }
-    M.bucle(x.s, 1.1); cine.pon(''); cine.video(true, { entero: false, borroso: 3.4 }); await pausa(80); cine.borroso(0, 26); const r = await adivinar(j, x.p, 38, { alFinal: () => cine.borroso(0, .3) }); await revela(x.p, r, j); await cine.cierra(); return r;
+    M.bucle(x.s, 1.1); cine.pon(''); cine.video(true, { entero: false, miope: true }); cine.enfoca(5, 2.2, 36); /* mejora apenas: letras y caras siguen sin distinguirse */ const r = await adivinar(j, x.p, 38, {}); await revela(x.p, r, j); await cine.cierra(); return r;
   },
   async oreja(j) {
     await cine.abre('oreja', 'Paren la oreja: suena una vez, diez segundos.'); todosEsperan('Silencio, que va a sonar'); cine.pon('<div class="g">Buscando el casete…</div>', '#9be3b8'); let p, a;
