@@ -35,7 +35,7 @@ export const RETOS = {
   async foto(j) {
     await cine.abre('foto', 'Te olvidaste los lentes: guiate por las siluetas, los colores y el movimiento.'); todosEsperan('Limpiando los lentes…'); cine.pon('<div class="g">Rebobinando…</div>', '#ff8fcb');
     const x = await videoSano('foto', PELIS, { mudo: true, vel: .25, azar: true }); if (!x) { await cine.cierra(); return RETOS.emoji(j); }
-    M.bucle(x.s, 1.1); cine.pon(''); cine.video(true, { entero: false, miope: true }); cine.enfoca(1.5, 1, 36); /* se adivinan siluetas y colores; las letras no */ const r = await adivinar(j, x.p, 38, {}); await revela(x.p, r, j); await cine.cierra(); return r;
+    M.bucle(x.s, 1.1); cine.pon(''); cine.video(true, { entero: false, miope: true }); cine.aclara(36); /* se adivinan siluetas y colores; las letras no */ const r = await adivinar(j, x.p, 38, {}); await revela(x.p, r, j); await cine.cierra(); return r;
   },
   async oreja(j) {
     await cine.abre('oreja', 'Paren la oreja: suena una vez, diez segundos.'); todosEsperan('Silencio, que va a sonar'); cine.pon('<div class="g">Buscando el casete…</div>', '#9be3b8'); let p, a;
