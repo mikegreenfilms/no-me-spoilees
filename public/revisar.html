@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>Revisión provisoria</title><pre id="o">…</pre><script type="module">
+const IDS=`Chihiro ByXuk9QqQkk
+YourName xU47nhruN-Q
+Akira nA8KmHC2Z-g 7G5lW9Qbs9I
+Totoro 92a7Hj0ijLs
+KungFuPanda PXi3Mv6KMzY
+Madagascar orAqhC-Hp_o
+Dragon oKiYuIsPxYk
+Villano zzCZ1W_CUoI
+SpiderVerse g4Hbz2jLxvQ tg52up16eq0
+EraHielo i4noiCRJRoE
+Increibles eZbzbC9285I -UaGUdNJdRQ
+Intensamente yRUAzGQ3nSY seMwpP0yeu4
+Moana LKFuXETZUsI
+Encanto CaimKeDcudo
+Aladdin eTjHiQKJUDY
+Exorcista YDGw1MTEe9k BU2eYAO31Cc
+It FnCdOQsX5kc xKJmEC5ieOk
+Conjuro k10ETZ41q5o ejMMn0t58Lc
+Scream AWm_mkbdpCA beToTslH17s
+Mascara LZl69yk5lEY
+Notebook FC6biTjEyZw BjJcYdEOI0k
+Indiana XkkzKHCx154 Rh_BJXG1-44
+Piratas naQr0uTrH_s
+Mision Ohws8y572KE
+Rapido 2TAOizOnNPo ZsJz2TJAPjw
+Vikings 9GgxinPwAGc
+Boys M1bhOaLV4FU tcrNsIaQkb4
+CobraKai _rB36UGoP4Y xCwwxNbtK6Y
+Prison AL9zLctDJaU
+Peaky oVzVdvGIC7U
+Greys q1pcpgREQ5c
+Bridgerton gpv7ayf_tyE
+House MczMB8nU1sY
+Friends hDNNmeeJs1Q SHvzX2pl2ec
+Office LHOtME2DL4g tNcDHWpselE
+TBBT WBb3fojgW0Q
+HIMYM cjJLEYMzpjc aJtVL2_fA5w
+TWD R1v0uFms68U sfAc2U20uyg
+BlackMirror V0XOApF5nLU jDiYGjp5iFg di6emt8_ie8
+Dexter YQeUmSD1c3g
+Dark rrwycJ08PSA ESEUoa-mz2c
+Mandalorian aOC8E8z_ifw
+TLOU uLtkt8BonwM
+Lost KTu8iDynwNc
+Witcher ndl1W4ltcmg
+SimpsonsPeli XPG0MqIcby8
+Naruto -G9BqkgZXRA
+AoT MGRm4IzK1SQ LV-nazLVmgo LHtdKWJdif4
+DeathNote NlJZ-YgAt-c Vt_3c8BgxV4
+OnePiece S8_YwFLCh4U MCb13lbVGE0
+RickMorty E8cXKMR9a1Q BFTSrbB2wII
+Arcane fXmAurh012s 4Ps6nV4wiCE`;
+const extra=decodeURIComponent(location.hash.slice(1)).replace(/_n_/g,'\n');
+const L=(extra||IDS).split('\n').flatMap(l=>{const[k,...v]=l.trim().split(' ');return v.map(id=>[k,id])});
+const r=await Promise.all(L.map(async([k,id])=>{try{const x=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));if(!x.ok)return`${k} ${id} NO ${x.status}`;const j=await x.json();return`${k} ${id} ${j.title} / ${j.author_name}`}catch(e){return`${k} ${id} ERR ${e.message}`}}));
+document.querySelector('#o').textContent=r.join('\n')+'\nFIN';
+</script>
