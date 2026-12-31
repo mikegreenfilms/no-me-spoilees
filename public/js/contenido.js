@@ -136,14 +136,15 @@ export const PELIS = [
  {t:'Patoaventuras',a:['DuckTales','Pato aventuras'],y:1987,c:'disney',serie:1,e:'🦆💰🎩✈️',s:'Un pato avaro nada en monedas y se lleva a los sobrinos a lugares peligrosísimos.',m:['DuckTales Theme','ducktales']},
  {t:'Lilo y Stitch, la serie',a:['Lilo y Stitch','Lilo & Stitch la serie','Stitch'],y:2003,c:'disney',serie:1,e:'🌺💙👽🏄‍♀️',s:'Una nena de Hawái adoptó un perro azul que no era perro, y ahora aparecen los primos: seiscientos y pico.'},
 ];
-// Tráilers doblados al español latino. El juego usa estos primero; si alguno se borra o se bloquea, vuelve al `yt` de la peli.
+// Tráilers OFICIALES doblados al español latino. El juego usa estos primero; si alguno se borra o se bloquea, vuelve al `yt` de la peli.
+// Antes de sumar uno: mirarlo entero. Nada de montajes, doblajes de aficionados ni chistes.
 const LATINO = {
-  'Titanic': 'tbj0r6EHbLQ', 'Batman: El caballero de la noche': '81be0WlT2BU', 'Interestelar': 'LYS2O1nl9iM', 
-  'Gladiador': 'nx9c0SeGy3k', 'Avengers: Endgame': 'u7QErIFCc7k', 'Frozen': 'XW6sBY4zMy0', 'Shrek': 'TMIsxOsuwNA', 'Buscando a Nemo': 'TJ1oKY0T2o8',
-  'Deadpool': '0JnRdfiUMa8', 'John Wick': 'gtlg3P2lrts', 'Barbie': 'zh4KhVSMwtQ', 'Oppenheimer': 'gMPEbJQun68', 'Duna': 'ndStFxq8zfU', 'Coco': 'dFy0wYW3LBo',
-  'Up: Una aventura de altura': 'wJwcASR_TR0', 'Los increíbles': '87xXNb1Qrtg', 'Spider-Man: Un nuevo universo': '11X12iudxPM', 'Piratas del Caribe: La maldición del Perla Negra': 'BhrQ_zI4wIw',
-  'Stranger Things': '8XFCGvzbJS0', 'El juego del calamar': 'vcTETLBysgg', 'Merlina': '7aO2PMqnF5c', 'The Boys': '_OWHu4kvJ8Y', 'Cobra Kai': 'FtlwDTqkZbA', 'The Mandalorian': 'fWwBaMqlkOM',
-  'The Last of Us': 't6bsfA2gb-0', 'The Witcher': 'OK9PTSn5HUQ', 'Arcane': 'SzlSL_Gyfbc',
+  // subidos por el estudio o por un canal con licencia
+  'Interestelar': 'LYS2O1nl9iM', 'Avengers: Endgame': 'u7QErIFCc7k', 'Deadpool': '0JnRdfiUMa8', 'Barbie': 'zh4KhVSMwtQ', 'Oppenheimer': 'gMPEbJQun68', 'Coco': 'dFy0wYW3LBo', 'Spider-Man: Un nuevo universo': '11X12iudxPM',
+  // tráiler oficial resubido por canales de cine
+  'Kung Fu Panda': 'taIie-_OX3s', 'Moana': '4jT3Nj86z5k', 'Mi villano favorito': 'fjnUqVH0xAg', 'Frozen': 'XW6sBY4zMy0', 'Buscando a Nemo': 'TJ1oKY0T2o8', 'El juego del calamar': 'vcTETLBysgg', 'The Boys': '_OWHu4kvJ8Y',
+  'Batman: El caballero de la noche': '81be0WlT2BU', 'John Wick': 'gtlg3P2lrts', 'Duna': 'ndStFxq8zfU', 'Piratas del Caribe: La maldición del Perla Negra': 'BhrQ_zI4wIw', 'Stranger Things': '8XFCGvzbJS0',
+  'Cobra Kai': 'FtlwDTqkZbA', 'The Mandalorian': 'fWwBaMqlkOM', 'The Witcher': 'OK9PTSn5HUQ', 'Arcane': 'SzlSL_Gyfbc',
 };
 const HABLADAS = ['La casa de papel', 'La sociedad de la nieve', 'El secreto de sus ojos', 'Relatos salvajes', 'El Eternauta', 'Nueve reinas', 'Esperando la carroza', 'Casados con hijos', 'Los simuladores']; // ya son en español
 for (const p of PELIS) { if (LATINO[p.t]) p.la = LATINO[p.t]; if (HABLADAS.includes(p.t)) p.es = true; }
