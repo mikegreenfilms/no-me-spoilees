@@ -39,6 +39,10 @@ for i in range(N+1):
         der.append((round(x+ty*ANCHO/2,4),round(y-tx*ANCHO/2,4)))   # exterior
     x,y,tx,ty=at((s0+s1)/2)
     h=0.42+1.5*(i/N)
-    celdas.append(dict(i=i,x=round(x,4),y=round(y,4),h=round(h,4),a=round(math.atan2(ty,tx),4),largo=round(s1-s0,3),poli=der+izq[::-1]))
+    # centro real de la casilla (en las curvas es una cuña): ahí van el dibujo y las fichas
+    Q=der+izq[::-1]; A=cx=cy=0
+    for (x0,y0),(x1,y1) in zip(Q,Q[1:]+Q[:1]): w=x0*y1-x1*y0; A+=w; cx+=(x0+x1)*w; cy+=(y0+y1)*w
+    cx/=3*A; cy/=3*A
+    celdas.append(dict(i=i,x=round(x,4),y=round(y,4),cx=round(cx,4),cy=round(cy,4),h=round(h,4),a=round(math.atan2(ty,tx),4),largo=round(s1-s0,3),poli=der+izq[::-1]))
 json.dump(dict(S=S,ancho=ANCHO,n=N,hCentro=2.15,rCentro=3.05,celdas=celdas),open(AQUI+'/../public/assets/tablero.json','w'))
 print(total,paso)

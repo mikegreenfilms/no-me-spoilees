@@ -9,18 +9,23 @@ else{
 const T=await(await fetch('/assets/tablero.json')).json(),W=4096;c.width=c.height=W;const S=T.S,e=W/(2*S);
 const px=v=>(v+S)*e,py=v=>(S-v)*e; let sem=7;const R=()=>(sem=(sem*16807)%2147483647)/2147483647;
 x.fillStyle=C.tinta;x.fillRect(0,0,W,W);
-// cielo: estrellas, puntos y firuletes
-for(let i=0;i<1500;i++){x.fillStyle=['#fff6e3','#5f6dff','#ffb81c','#ff8fcb'][R()*4|0];x.globalAlpha=.25+R()*.6;x.beginPath();x.arc(R()*W,R()*W,1.5+R()*4,0,7);x.fill()}
-x.globalAlpha=1;for(let i=0;i<130;i++){x.save();x.translate(R()*W,R()*W);x.rotate(R());x.fillStyle=R()<.5?C.crema:C.mostaza;x.beginPath();const r=10+R()*20;for(let k=0;k<8;k++){const a=k*Math.PI/4,q=k%2?r*.25:r;x.lineTo(q*Math.cos(a),q*Math.sin(a))}x.fill();x.restore()}
-x.strokeStyle='#3a37a0';x.lineWidth=9;x.lineCap='round';for(let i=0;i<90;i++){x.save();x.translate(R()*W,R()*W);x.rotate(R()*7);x.beginPath();x.moveTo(-60,0);x.bezierCurveTo(-30,-40,10,40,50,0);x.stroke();x.restore()}
+// distancia de un punto al borde de una casilla (positiva adentro)
+const POL=T.celdas.map(k=>k.poli.map(p=>[px(p[0]),py(p[1])])),dis=(P,X,Y)=>{let m=1e9,d=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,e]=P[j],u=c-a,v=e-b,t=Math.max(0,Math.min(1,((X-a)*u+(Y-b)*v)/(u*u+v*v)));m=Math.min(m,Math.hypot(X-a-u*t,Y-b-v*t));if(b>Y!==e>Y&&X<(c-a)*(Y-b)/(e-b)+a)d=!d}return d?m:-m};
+const SELLOS=[['pop',-1,1],['foto',1,1],['duelo',1,-1],['orden',-1,-1]],MARCO=e*.42;
+// cielo: estrellas, puntos y firuletes. Nada queda cortado por una casilla, un sello, el marco o el centro, ni encima de otro
+const libre=(X,Y,r)=>X>MARCO+r&&Y>MARCO+r&&X<W-MARCO-r&&Y<W-MARCO-r&&Math.hypot(X-W/2,Y-W/2)>T.rCentro*e+36+r&&SELLOS.every(([,a,b])=>Math.hypot(X-px(a*11.9),Y-py(b*11.9))>160+r)&&POL.every(P=>dis(P,X,Y)<-16-r),puestos=[];
+const lugar=(r,sep)=>{for(let n=0;n<60;n++){const X=R()*W,Y=R()*W;if(libre(X,Y,r)&&puestos.every(q=>Math.hypot(q[0]-X,q[1]-Y)>q[2]+r+sep)){puestos.push([X,Y,r]);return[X,Y]}}};
+x.strokeStyle='#3a37a0';x.lineWidth=9;x.lineCap='round';for(let i=0;i<46;i++){const p=lugar(64,60);if(!p)continue;x.save();x.translate(...p);x.rotate(R()*7);x.beginPath();x.moveTo(-60,0);x.bezierCurveTo(-30,-40,10,40,50,0);x.stroke();x.restore()}
+for(let i=0;i<120;i++){const r=10+R()*20,p=lugar(r,26);if(!p)continue;x.save();x.translate(...p);x.rotate(R());x.fillStyle=R()<.5?C.crema:C.mostaza;x.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,q=k%2?r*.25:r;x.lineTo(q*Math.cos(a),q*Math.sin(a))}x.fill();x.restore()}
+for(let i=0;i<900;i++){const r=1.5+R()*4,p=lugar(r,6);x.fillStyle=['#fff6e3','#5f6dff','#ffb81c','#ff8fcb'][R()*4|0];x.globalAlpha=.25+R()*.6;if(!p)continue;x.beginPath();x.arc(...p,r,0,7);x.fill()}x.globalAlpha=1;
 // marco
-x.strokeStyle=C.azul;x.lineWidth=2.0*e*.42;x.strokeRect(0,0,W,W);
+x.fillStyle=C.azul;x.beginPath();x.rect(0,0,W,W);x.roundRect(MARCO,MARCO,W-2*MARCO,W-2*MARCO,.53*e);x.fill('evenodd'); // acompaña las puntas redondeadas
 // sellos de las esquinas
-[['pop',-1,1],['foto',1,1],['duelo',1,-1],['orden',-1,-1]].forEach(([id,a,b])=>{const X=px(a*11.9),Y=py(b*11.9);x.fillStyle=C.tinta;x.strokeStyle=C.crema;x.lineWidth=14;x.beginPath();x.arc(X,Y,150,0,7);x.fill();x.stroke();x.lineWidth=5;x.beginPath();x.arc(X,Y,127,0,7);x.stroke();icono(x,id,X,Y,175)});
-const nums=[];
+SELLOS.forEach(([id,a,b])=>{const X=px(a*11.9),Y=py(b*11.9);x.fillStyle=C.tinta;x.strokeStyle=C.crema;x.lineWidth=14;x.beginPath();x.arc(X,Y,150,0,7);x.fill();x.stroke();x.lineWidth=5;x.beginPath();x.arc(X,Y,127,0,7);x.stroke();icono(x,id,X,Y,222)});
+
 for(const k of T.celdas){const t=TABLERO[k.i],ti=TIPOS[t];const q=new Path2D();k.poli.forEach((p,i)=>q[i?'lineTo':'moveTo'](px(p[0]),py(p[1])));q.closePath();
  x.save();x.lineJoin='round';x.strokeStyle=C.tinta;x.lineWidth=26;x.stroke(q);x.clip(q);x.fillStyle=ti.col;x.fill(q);
- const X=px(k.x),Y=py(k.y);
+ const X=px(k.cx),Y=py(k.cy);
  // fondo con vida: rayos, puntos, rayas o cuadros según casilla
  x.translate(X,Y);const m=k.i%5;x.globalAlpha=.24;x.fillStyle=ti.col=='#5a34d6'?C.azul:(k.i%2?'#fff':C.tinta);
  if(m==0)for(let i=0;i<12;i++){x.beginPath();x.moveTo(0,0);const a=i*Math.PI/6;x.lineTo(700*Math.cos(a),700*Math.sin(a));x.lineTo(700*Math.cos(a+.26),700*Math.sin(a+.26));x.fill()}
@@ -32,16 +37,19 @@ for(const k of T.celdas){const t=TABLERO[k.i],ti=TIPOS[t];const q=new Path2D();k
  // sombra interior: cada casilla se ve hundida
  x.setTransform(1,0,0,1,0,0);x.strokeStyle='rgba(20,18,58,.35)';x.lineWidth=20;x.stroke(q);
  x.restore();
- // giro más "derecho" para quien mira la pantalla
+ // en las curvas se endereza: se lee mejor desde el sillón. giro más "derecho" para quien mira la pantalla
  let r=-k.a,mejor=9,g=0;for(let i=0;i<4;i++){const a=Math.atan2(Math.sin(r+i*Math.PI/2),Math.cos(r+i*Math.PI/2));if(Math.abs(a)<mejor-1e-3){mejor=Math.abs(a);g=a}}
- if(k.i==0){icono(x,'salida',X+110,Y+4,230,0);x.save();x.translate(X-150,Y);x.font='84px "Bowlby One"';x.textAlign='center';x.lineWidth=20;x.strokeStyle=C.tinta;x.strokeText('SALIDA',0,28);x.fillStyle=C.crema;x.fillText('SALIDA',0,28);x.restore();continue}
- icono(x,t,X,Y,268,g);nums.push(()=>{
- // número
- const L=k.largo*e/2-34,H=T.ancho*e/2-34;let sx=1,sy=1;const co=[[L,H],[L,-H],[-L,H],[-L,-H]].map(([a,b])=>[a*Math.cos(-k.a)-b*Math.sin(-k.a),a*Math.sin(-k.a)+b*Math.cos(-k.a)]).sort((p,q)=>(q[1]-q[0])-(p[1]-p[0]))[0];
- x.save();x.translate(X+co[0]*.93,Y+co[1]*.93);x.rotate(g);x.fillStyle=C.crema;x.strokeStyle=C.tinta;x.lineWidth=8;x.beginPath();x.arc(0,0,33,0,7);x.fill();x.stroke();x.fillStyle=C.tinta;x.font='32px "Bowlby One"';x.textAlign='center';x.textBaseline='middle';x.fillText(k.i,0,3);x.restore();});
+ {const m=Math.abs(g);if(m>.3)g=Math.sign(g)*.3*Math.max(0,(Math.PI/4-m)/(Math.PI/4-.3))}
+ if(k.i==0){x.save();x.translate(X,Y);x.rotate(g);x.font='80px "Bowlby One"';x.textAlign='left';x.textBaseline='middle';const tw=x.measureText('SALIDA').width,fl=176,hu=14,i0=-(tw+hu+fl)/2;x.lineWidth=20;x.lineJoin='round';x.strokeStyle=C.tinta;x.strokeText('SALIDA',i0,4);x.fillStyle=C.crema;x.fillText('SALIDA',i0,4);icono(x,'salida',i0+tw+hu+fl/2,0,228,0);x.restore();continue}
+ // dibujo: en el centro real, tan grande como entre
+ const P=POL[k.i],aire=dis(P,X,Y);icono(x,t,X,Y,Math.min(262,aire*1.62),g);
+ // número: siempre adentro, en la esquina de abajo a la izquierda según cómo se lee el dibujo
+ let me=-1e9,N=[X,Y];const rn=35,ux=-Math.SQRT1_2*Math.cos(g)-Math.SQRT1_2*Math.sin(g),uy=Math.SQRT1_2*Math.cos(g)-Math.SQRT1_2*Math.sin(g);for(let a=-260;a<=260;a+=3)for(let b=-260;b<=260;b+=3){const v=a*ux+b*uy+.6*Math.hypot(a,b);if(v>me&&dis(P,X+a,Y+b)>=rn+17){me=v;N=[X+a,Y+b]}}
+ x.save();x.translate(...N);x.rotate(g);x.fillStyle=C.crema;x.strokeStyle=C.tinta;x.lineWidth=9;x.beginPath();x.arc(0,0,rn,0,7);x.fill();x.stroke();x.fillStyle=C.tinta;x.font=(k.i>9?33:38)+'px "Bowlby One"';x.textAlign='center';x.textBaseline='alphabetic';const mt=x.measureText(k.i);x.fillText(k.i,(mt.actualBoundingBoxLeft-mt.actualBoundingBoxRight)/2,(mt.actualBoundingBoxAscent-mt.actualBoundingBoxDescent)/2);x.restore();
 }
-nums.forEach(f=>f());
 // centro: diana de rayos
-{const X=px(0),Y=py(0),r=T.rCentro*e;x.save();x.beginPath();x.arc(X,Y,r+30,0,7);x.fillStyle=C.tinta;x.fill();x.clip();x.translate(X,Y);for(let i=0;i<24;i++){x.fillStyle=i&1?C.tomate:C.mostaza;x.beginPath();x.moveTo(0,0);const a=i*Math.PI/12;x.arc(0,0,r,a,a+Math.PI/12);x.fill()}x.restore();x.strokeStyle=C.tinta;x.lineWidth=18;x.beginPath();x.arc(X,Y,r,0,7);x.stroke()}
+{const X=px(0),Y=py(0),r=T.rCentro*e;x.save();x.beginPath();x.arc(X,Y,r+30,0,7);x.fillStyle=C.tinta;x.fill();x.clip();x.translate(X,Y);for(let i=0;i<24;i++){x.fillStyle=i&1?C.tomate:C.mostaza;x.beginPath();x.moveTo(0,0);const a=i*Math.PI/12;x.arc(0,0,r,a,a+Math.PI/12);x.fill()}x.restore();x.strokeStyle=C.tinta;x.lineWidth=18;x.beginPath();x.arc(X,Y,r,0,7);x.stroke();
+ // bajo el trofeo: mancha de tinta lisa, de acá toman el color los costados de todas las casillas
+ x.fillStyle=C.tinta;x.beginPath();x.arc(X,Y,.9*e,0,7);x.fill()}
 document.title='ok'}
 </script>

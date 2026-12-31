@@ -20,7 +20,8 @@ export class Mundo extends Reloj {
     const [T0, H, tab, esc, fic, tro, lam, luz, pis] = await Promise.all([paso(fetch(ruta('tablero.json')).then(x => x.json())), paso(fetch(ruta('horneado.json')).then(x => x.json())), paso(glb('tablero.glb')), paso(glb('escena.glb')), paso(glb('fichas.glb')), paso(glb('trofeo.glb')), tex('tablero.webp'), tex('luz.webp'), tex('piso.webp')]);
     this.T = T0; this.env = e.environment = await ambiente(r);
     // tablero: ilustración × luz global horneada
-    const mb = new THREE.MeshLambertMaterial({ map: lam, lightMap: luz, lightMapIntensity: Math.PI * H.luzMax * 1.0 }); mb.envMapIntensity = 0; this.cel = [];
+    const mb = new THREE.MeshLambertMaterial({ map: lam, lightMap: luz, lightMapIntensity: Math.PI * H.luzMax * 1.0 }); luz.channel = 1; // la luz tiene sus propias coordenadas: los costados son de color liso
+    mb.envMapIntensity = 0; this.cel = [];
     tab.scene.traverse(o => { if (!o.isMesh) return; o.material = mb; o.receiveShadow = true; const m = /^c(\d+)$/.exec(o.name); if (m) { this.cel[+m[1]] = { o, y: o.position.y, v: 0, d: 0 }; o.castShadow = false; } });
     e.add(tab.scene);
     // escenario con la luz guardada en los vértices
@@ -40,8 +41,7 @@ export class Mundo extends Reloj {
     this.elenco = new Elenco(fic, { trama: 5 * r.getPixelRatio() * .8, env: 2.2, base: .22 }); this.fotos = new Fotos(r, this.elenco, this.env); this.fotos.todas();
     this.dados = [0, 1].map(() => { const d = crearDado(1.45, undefined, undefined, undefined, 2.4); d.visible = false; e.add(d); return d; });
     // aro que marca de quién es el turno
-    this.aro = new THREE.Mesh(new THREE.TorusGeometry(.78, .075, 10, 40), new THREE.MeshBasicMaterial({ color: '#fff' })); this.aro.rotation.x = Math.PI / 2; this.aro.visible = false; e.add(this.aro);
-    this.flecha = new THREE.Mesh(new THREE.ConeGeometry(.3, .55, 4), new THREE.MeshBasicMaterial({ color: COL.mostaza })); this.flecha.rotation.x = Math.PI; this.flecha.visible = false; e.add(this.flecha);
+    this.aro = new THREE.Mesh(new THREE.TorusGeometry(.62, .06, 12, 56), new THREE.MeshBasicMaterial({ color: '#fff' })); this.aro.rotation.x = Math.PI / 2; this.aro.visible = false; e.add(this.aro);
     this.prepararParticulas(); r.info.autoReset = true;
     this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: this.baja ? 0 : 4 })); this.comp.addPass(new RenderPass(e, this.cam)); if (!this.baja) this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .5, 1.5)); this.comp.addPass(new OutputPass());
     const med = () => { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); this.comp.setPixelRatio(r.getPixelRatio()); this.comp.setSize(w, h); this.cam.aspect = w / h; if (this.simula) this.cam.setViewOffset(w, h, w > 760 ? w * .125 : 0, w > 760 ? 0 : h * .26, w, h); this.cam.updateProjectionMatrix(); }; addEventListener('resize', med); med(); this.medir = med;
@@ -52,8 +52,8 @@ export class Mundo extends Reloj {
     this.paso(dt); const t = this.t;
     for (const c of this.cel) if (c && (c.v || c.d)) { c.v += (-c.d * 190 - c.v * 11) * dt; c.d += c.v * dt; if (Math.abs(c.d) < .002 && Math.abs(c.v) < .02) c.d = c.v = 0; c.o.position.y = c.y + c.d; }
     for (const f of this.fichas.values()) { f.paso(t, dt); if (!f.volando) { const q = f.casa; f.raiz.position.x = amort(f.raiz.position.x, q.x, 9, dt); f.raiz.position.z = amort(f.raiz.position.z, q.z, 9, dt); f.raiz.position.y = q.y + (this.cel[f.celda]?.d || 0); f.raiz.scale.setScalar(amort(f.raiz.scale.x, q.e, 9, dt)); } f.raiz.rotation.y = amort(f.raiz.rotation.y, f.rumbo || 0, 8, dt); }
-    for (const f of this.fichas.values()) if (f.tag) { const p = f.raiz.position, k = f.raiz.scale.x; f.tag.visible = this.desfile || this.activa === f; f.tag.position.set(p.x, p.y + (this.desfile ? 1.95 : 3) * k, p.z); f.tag.scale.set(f.tag.userData.a * (this.desfile ? .62 : .8), this.desfile ? .62 : .8, 1).multiplyScalar(this.desfile ? 1.25 : 1); }
-    const A = this.activa; this.aro.visible = this.flecha.visible = !!A && !A.volando; if (A) { const p = A.raiz.position, k = A.raiz.scale.x; this.aro.position.set(p.x, p.y + .06, p.z); this.aro.scale.setScalar(k * (1 + Math.sin(t * 5) * .08)); this.flecha.position.set(p.x, p.y + 2.35 * k + Math.sin(t * 5) * .15, p.z); this.flecha.rotation.y = t * 3; this.aro.material.color.set(A.col).multiplyScalar(1.5); }
+    for (const f of this.fichas.values()) if (f.tag) { const p = f.raiz.position, k = f.raiz.scale.x; f.tag.visible = this.desfile || this.activa === f; const h = this.desfile ? .95 : .98; f.tag.position.set(p.x, p.y + (f.alto + .08) * k + (this.desfile ? 0 : .1 + Math.sin(t * 5) * .07), p.z); f.tag.scale.set(f.tag.userData.a * h, h, 1); }
+    const A = this.activa; this.aro.visible = !!A && !A.volando; if (A) { const p = A.raiz.position, k = A.raiz.scale.x; this.aro.position.set(p.x, p.y + .06, p.z); this.aro.scale.setScalar(k * (1 + Math.sin(t * 5) * .08)); this.aro.material.color.set(A.col).multiplyScalar(1.5); }
     const col = this._c ||= new THREE.Color(); for (let i = 0; i < this.focos.count; i++) { const on = (i + Math.floor(t * 5)) % 3 === 0 || this.fiesta && Math.random() < .5; this.focos.setColorAt(i, on ? col.setRGB(4.5, 3.3, 1.7) : col.setRGB(1.1, .6, .25)); } this.focos.instanceColor.needsUpdate = true;
     this.haces.forEach((h, i) => { h.rotation.z = Math.sin(t * .35 + i * 2) * .22 + (h.userData.x ? -Math.sign(h.userData.x) * -.35 : 0); h.rotation.x = Math.cos(t * .27 + i) * .16; h.material.uniforms.a.value = (this.fiesta ? .3 : .13) * (h.userData.x ? 1 : .4); });
     this.trofeo.rotation.y = t * .6; this.trofeo.position.y = this.trofeoY ?? this.T.hCentro + .12 + Math.sin(t * 1.6) * .1;
@@ -72,7 +72,7 @@ export class Mundo extends Reloj {
   }
   mirar(v, f) { this.vista = v; if (f) this.sigue = f; }
   // ---------- fichas ----------
-  centro(i) { const c = this.T.celdas[i]; return c ? V(c.x, c.h, -c.y) : V(0, this.T.hCentro, 0); }
+  centro(i) { const c = this.T.celdas[i]; return c ? V(c.cx, c.h, -c.cy) : V(0, this.T.hCentro, 0); }
   acomodar(i) { // reparte a los que comparten casilla
     if (this.desfile) { const g = [...this.fichas.values()], n = g.length, at = n > 8 ? n >> 1 : 0; g.forEach((f, k) => { const fila = k < at ? 1 : 0, m = at ? fila ? at : n - at : n, i = fila ? k : k - at, d = Math.min(4, 18 / Math.max(1, m - 1)); f.casa = { x: 2.6 + (i - (m - 1) / 2) * d, z: fila ? 8.4 : 12.4, y: fila ? 2.5 : .55, e: at ? 1.6 : n > 5 ? 1.9 : 2.6 }; }); return; } // en la sala de espera posan en fila, bien grandes
     const g = [...this.fichas.values()].filter(f => f.celda === i && !f.volando), n = g.length, c = this.T.celdas[i], a = c ? -c.a : 0, b = this.centro(i);
@@ -80,13 +80,16 @@ export class Mundo extends Reloj {
       f.casa = { x: b.x + u * Math.cos(a) + w * Math.sin(a), z: b.z - u * Math.sin(a) + w * Math.cos(a), y: b.y, e }; });
   }
   async entra(id, quien, celda = 0, nombre = '') {
-    this.saca(id); const f = this.elenco.crear(quien); if (nombre) { f.tag = this.etiqueta(nombre, f.col); this.e.add(f.tag); } f.celda = celda; f.casa = { x: 0, y: 0, z: 0, e: .66 }; f.volando = false; this.fichas.set(id, f); this.acomodar(celda); const q = f.casa; f.volando = true; f.estado = 'aire'; f.raiz.scale.setScalar(q.e); this.e.add(f.raiz);
+    this.saca(id); const f = this.elenco.crear(quien); f.alto = Math.min(2.6, new THREE.Box3().setFromObject(f.raiz).max.y); if (nombre) { f.tag = this.etiqueta(nombre, f.col); this.e.add(f.tag); } f.celda = celda; f.casa = { x: 0, y: 0, z: 0, e: .66 }; f.volando = false; this.fichas.set(id, f); this.acomodar(celda); const q = f.casa; f.volando = true; f.estado = 'aire'; f.raiz.scale.setScalar(q.e); this.e.add(f.raiz);
     await this.anim(.75, k => f.raiz.position.set(q.x, q.y + 14 * (1 - k), q.z), t => t * t); f.volando = false; f.estado = 'quieto'; f.vy = -9; if (!this.desfile) this.golpe(celda, 1.2); this.estallar(f.raiz.position, 'estrella', 14); son('cae'); this.acomodar(celda);
   }
   saca(id) { const f = this.fichas.get(id); if (!f) return; this.e.remove(f.raiz); if (f.tag) { this.e.remove(f.tag); f.tag.material.map.dispose(); f.tag.material.dispose(); } this.fichas.delete(id); if (this.activa === f) this.activa = null; this.acomodar(f.celda); }
-  etiqueta(s, col) { // cartelito con el nombre
-    const c = document.createElement('canvas'), x = c.getContext('2d'), F = '54px "Bowlby One", Impact, sans-serif'; x.font = F; const w = Math.ceil(x.measureText(s).width) + 70; c.width = w; c.height = 100; x.font = F; x.lineWidth = 9; x.strokeStyle = COL.tinta; x.fillStyle = COL.crema; x.beginPath(); x.roundRect(6, 6, w - 12, 88, 40); x.fill(); x.stroke(); x.fillStyle = col; x.beginPath(); x.roundRect(16, 76, w - 32, 9, 5); x.fill(); x.fillStyle = COL.tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, w / 2, 46);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); m.renderOrder = 5; m.userData.a = w / 100; return m;
+  etiqueta(s, col) { // globito con el nombre y una punta que señala al personaje
+    const c = document.createElement('canvas'), x = c.getContext('2d'), F = '54px "Bowlby One", Impact, sans-serif'; x.font = F; const w = Math.max(150, Math.ceil(x.measureText(s).width) + 72), med = w / 2; c.width = w; c.height = 132;
+    const globo = () => { x.beginPath(); x.moveTo(46, 6); x.lineTo(w - 46, 6); x.arcTo(w - 6, 6, w - 6, 50, 40); x.arcTo(w - 6, 94, w - 46, 94, 40); x.lineTo(med + 22, 94); x.lineTo(med, 122); x.lineTo(med - 22, 94); x.lineTo(46, 94); x.arcTo(6, 94, 6, 50, 40); x.arcTo(6, 6, 46, 6, 40); x.closePath(); };
+    globo(); x.fillStyle = COL.crema; x.fill(); x.save(); x.clip(); x.fillStyle = col; x.fillRect(0, 82, w, 60); x.restore(); globo(); x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = COL.tinta; x.stroke();
+    x.font = F; x.fillStyle = COL.tinta; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const q = x.measureText(s); x.fillText(s, med - (q.actualBoundingBoxRight - q.actualBoundingBoxLeft) / 2, 65);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); m.renderOrder = 5; m.center.set(.5, 0); m.userData.a = w / 132; return m;
   }
   async aLaFila() { // de la pose de espera a la casilla de salida, de un salto
     if (!this.desfile) return; this.desfile = false; this.acomodar(0); await Promise.all([...this.fichas.values()].map(async (f, k) => { f.volando = true; f.estado = 'aire'; const d = f.raiz.position.clone(), e = f.raiz.scale.x, q = f.casa; await this.espera(k * .12 + .01); son('fiu'); await this.anim(.9, t => { f.raiz.position.set(lerp(d.x, q.x, t), lerp(d.y, q.y, t) + Math.sin(t * Math.PI) * 5, lerp(d.z, q.z, t)); f.raiz.scale.setScalar(lerp(e, q.e, t)); }); f.volando = false; f.estado = 'quieto'; f.vy = -9; this.golpe(0, .7); son('cae'); }));

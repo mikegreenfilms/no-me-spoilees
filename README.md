@@ -89,7 +89,7 @@ Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los pe
 - `public/js/pantalla.js` y `retos.js`: reglas y desafíos. Corren en la pantalla grande.
 - `public/js/celular.js`: el mando. `mundo.js` y `base3d.js`: el 3D (Three.js y física de dados con cannon-es).
 - `sala.js`: las salas de la versión en línea (artefacto de Claude), que no usa este servidor.
-- `herramientas/`: el arte. `1_geometria.py` calcula el espiral, `2_pintar.mjs` pinta el tablero y `4_hornear.py` modela todo en Blender (`pip install bpy`) y hornea la iluminación global con Cycles.
+- `herramientas/`: el arte. `1_geometria.py` calcula el espiral, `2_pintar.mjs` pinta el tablero y `4_hornear.py` modela todo en Blender (`pip install bpy`) y hornea la iluminación global con Cycles. (`pip install bpy shapely`; completo tarda unos 25 minutos. Con `--tablero` rehace solo las casillas, con `--vertices` solo la utilería y con `--ver` deja vistas previas en `/tmp` sin tocar nada.)
 
 `herramientas/5_fichas.py` modela y exporta solo los ocho personajes (tarda unos 15 segundos). Después de correrlo hay que subir `VERSION` en `public/js/base3d.js`.
 
