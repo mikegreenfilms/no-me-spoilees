@@ -2,7 +2,7 @@ import sys,os
 AQUI=os.path.dirname(os.path.abspath(__file__)); exec(open(AQUI+'/3_blender.py').read())
 import numpy as np
 RAP='--rapido' in sys.argv; SOLOV='--vertices' in sys.argv
-modelar=modelar_fichas(); exportar(modelar,SAL+'fichas.glb')
+modelar=modelar_fichas(); # los personajes que ve el jugador los exporta 5_fichas.py; estos solo sirven para la escena
 MOD={o.name:o for o in bpy.data.objects if o.type=='MESH'}
 for o in list(bpy.data.objects): o.hide_render=True; o.hide_set(True)
 def copia(n,loc,e,rot=(0,0,0),nom='u'):

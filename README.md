@@ -91,4 +91,6 @@ Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los pe
 - `sala.js`: las salas de la versión en línea (artefacto de Claude), que no usa este servidor.
 - `herramientas/`: el arte. `1_geometria.py` calcula el espiral, `2_pintar.mjs` pinta el tablero y `4_hornear.py` modela todo en Blender (`pip install bpy`) y hornea la iluminación global con Cycles.
 
+`herramientas/5_fichas.py` modela y exporta solo los ocho personajes (tarda unos 15 segundos). Después de correrlo hay que subir `VERSION` en `public/js/base3d.js`.
+
 Si la compu anda lenta, abrí `http://localhost:3000/?liviano`.

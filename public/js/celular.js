@@ -1,5 +1,5 @@
 // El celular: tu ficha en 3D, el dado para revolear y los controles de cada desafío.
-import { THREE, Elenco, Reloj, glb, ambiente, crearDado, Fotos, tarima, verDe, tinteDe, FICHAS, amort } from './base3d.js';
+import { THREE, Elenco, Reloj, glb, ambiente, crearDado, Fotos, tarima, luzDeTarima, verDe, tinteDe, FICHAS, amort } from './base3d.js';
 import { redCelular } from './red.js'; import { buscarCanciones } from './buscar.js'; import { iconoCanvas, icono } from './iconos.js'; import { son, activarSonido } from './sonido.js'; import { TITULOS, CHIPS_MUSICA, PERSONAJES } from './contenido.js'; import { NOMBRES } from './barras.js'; import { guardados, gemela, colorDe, TOPE } from './munecos.js';
 const $ = s => document.querySelector(s), P = $('#panel'), q = new URLSearchParams(location.search), PUENTE = q.has('puente'), LOCAL = q.has('local') && !PUENTE;
 const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -15,7 +15,7 @@ class Escena extends Reloj {
   async cargar() {
     const cv = $('#c3d'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true;
     const e = this.e = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); this.cam.position.set(0, 2.1, 7.2); this.cam.lookAt(0, .95, 0); const env = e.environment = await ambiente(r);
-    const l = new THREE.DirectionalLight('#fff', 2.6); l.position.set(-3, 6, 5); l.castShadow = true; l.shadow.mapSize.set(512, 512); Object.assign(l.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2 }); l.shadow.bias = -.002; e.add(l); e.add(new THREE.HemisphereLight('#fff', '#ff8fcb', .9));
+    e.add(luzDeTarima(1024)); e.add(new THREE.HemisphereLight('#fff', '#ff8fcb', .9));
     this.el = new Elenco(await glb('fichas.glb'), { trama: 5 * r.getPixelRatio() }); fotos = new Fotos(r, this.el, env, 160);
     this.tar = tarima(); e.add(this.tar);
     this.dados = [0, 1].map(() => { const d = crearDado(1.05); d.visible = false; e.add(d); return d; }); this.modo = 'ficha';
