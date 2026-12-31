@@ -1,0 +1,11 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Revisar videos</title>
+<style>body{margin:0;padding:10px;background:#12182b;color:#fff;font:12px/1.2 system-ui,sans-serif}nav{margin-bottom:8px}nav a{color:#ffd36e;margin-right:12px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}main a{color:inherit;text-decoration:none;display:block}span{display:flex;gap:2px}img{width:33.3%;aspect-ratio:16/9;object-fit:cover;background:#333}b{display:block;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
+<nav></nav><main></main>
+<script type="module">
+// Hoja para revisar a ojo todos los videos del juego: tres momentos de cada uno. Tocá uno para verlo en YouTube. ?q=la | yt | clips | escenas y ?p= página
+import { PELIS, ESCENAS } from './js/contenido.js'; import { DICHOS } from './js/elencos.js';
+const q = new URLSearchParams(location.search), que = q.get('q') || 'la', p = +q.get('p') || 0, N = 40;
+const L = { la: PELIS.filter(x => x.la).map(x => [x.t, x.la]), yt: PELIS.filter(x => x.yt).map(x => [x.t, x.yt]), clips: DICHOS.flatMap(d => d.clips.map(c => [d.t + ': ' + d.f, c.yt])), escenas: ESCENAS.map(e => [e.t, e.yt]) }[que] || [];
+const enl = (t, a) => `<a href="?${a}">${t}</a>`; document.querySelector('nav').innerHTML = [['Doblados', 'q=la'], ['Originales', 'q=yt'], ['Frases', 'q=clips'], ['Escenas', 'q=escenas']].map(x => enl(...x)).join('') + Array.from({ length: Math.ceil(L.length / N) }, (_, i) => enl(i + 1, `q=${que}&p=${i}`)).join('');
+const esc = s => s.replace(/[&<"]/g, c => `&#${c.charCodeAt()};`); document.querySelector('main').innerHTML = L.slice(p * N, p * N + N).map(([t, id], i) => `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><span>${[1, 2, 3].map(n => `<img src="/api/cuadro/${id}/${n}" alt="">`).join('')}</span><b>${p * N + i + 1}. ${esc(t)}</b></a>`).join('');
+</script></html>
