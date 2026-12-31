@@ -76,6 +76,10 @@ Todo está en `public/js/contenido.js`: pelis, emojis, tramas, escenas para dobl
 
 Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los personajes de Código de Barras con Peluca están en `public/js/barras.js`, una línea por personaje. Los personajes de Se Destiñó en el Lavarropas están en `public/js/colores.js`: cada línea dice qué se destiñó, de qué color era y qué imagen de Wikipedia o Commons usa. El color se borra en el momento, en la tele; las imágenes no están en el proyecto y siguen siendo de sus dueños. Los elencos de Encuentra al Infiltrado y las frases de ¿Quién lo Dijo? están en `public/js/elencos.js`; las fotos de actores se piden en el momento a Wikipedia (solo las de licencia libre) y se muestra quién las sacó.
 
+## Videos en español latino
+
+En `contenido.js`, `LATINO` une cada título con su tráiler doblado al español latino, y `HABLADAS` lista los títulos que ya son en español. En las casillas de video y en las respuestas, el juego elige 9 de cada 10 veces un título de esas dos listas. Si el doblado no anda, pasa al original con subtítulos en español (los del video o la traducción automática de YouTube, cuando el video los permite). Para sumar uno, agregá una línea a `LATINO` con el título exacto y el id. El botón para revisar clips del modo desarrollador avisa cuáles dejaron de andar.
+
 ## Música, video y derechos
 
 - **Spotify no está integrado a propósito.** Su [política para desarrolladores](https://developer.spotify.com/policy) prohíbe usar la plataforma para crear juegos y sincronizar canciones con video.

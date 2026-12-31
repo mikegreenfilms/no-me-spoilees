@@ -1,5 +1,5 @@
 // Qué entra en la sala: pelis, series y categorías. Todo el contenido pasa por acá antes de salir en una casilla.
-import { PELIS, ESCENAS, FOLEY, ACTORES, TRADUCTOR, PERSONAJES, PROHIBIDAS } from './contenido.js'; import { ELENCOS, DICHOS } from './elencos.js'; import { BARRAS } from './barras.js'; import { DESTEÑIDOS } from './colores.js';
+import { PELIS, ESCENAS, FOLEY, ACTORES, TRADUCTOR, PERSONAJES, PROHIBIDAS, enCastellano } from './contenido.js'; import { ELENCOS, DICHOS } from './elencos.js'; import { BARRAS } from './barras.js'; import { DESTEÑIDOS } from './colores.js';
 export const CATS = [['accion', 'Acción y Aventura'], ['drama', 'Drama y Romance'], ['comedia', 'Comedia'], ['terror', 'Terror y Suspenso'], ['fantasia', 'Ciencia Ficción y Fantasía'], ['anime', 'Anime y Animación'], ['disney', 'Disney y Pixar']];
 export const TODAS = CATS.map(c => c[0]);
 // Títulos que aparecen en otras casillas pero no están en PELIS (con * son series)
@@ -29,7 +29,7 @@ const conVideo = () => filtra(PELIS).filter(p => p.yt), NECESITA = {
 };
 export const puede = t => !NECESITA[t] || NECESITA[t]();
 export const enSuLugar = t => puede(t) ? t : { foto: 'emoji', oreja: 'tia', quien: 'tia', traductor: 'emoji', infiltrado: 'mimica', cinco: 'tia', doblaje: 'mimica', musica: 'mimica', foley: 'mimica', lavado: 'traductor' }[t] || 'emoji';
-export const escenas = () => { const l = filtra(ESCENAS); return l.length >= 5 || completo() ? l : [...l, ...conVideo().filter(p => !l.some(e => e.yt === p.yt)).map(p => ({ t: p.t, n: 'Un pedacito del tráiler', yt: p.yt, desde: 35 }))]; };
+export const escenas = () => { const l = filtra(ESCENAS); return [...l, ...(l.length >= 5 || completo() ? conVideo().filter(p => p.la) : conVideo()).filter(p => !l.some(e => e.yt === p.yt)).map(p => ({ t: p.t, n: 'Un pedacito del tráiler', yt: p.la || p.yt, es: enCastellano(p), desde: 25 }))]; };
 // Con todas las categorías se piden títulos de un actor; si la sala filtró, personajes de un título que sí entra
 export const cinco = () => completo() ? ACTORES.map(([a, l]) => ({ k: a, l, q: `Títulos con ${a}`, p: `Cinco títulos con ${a}` })) : filtra(PERSONAJES).map(([t, l]) => ({ k: t, l, q: `Personajes de «${t}»`, p: `Cinco personajes de «${t}»` }));
 export const contables = () => filtra(PELIS).filter(p => PROHIBIDAS[p.t]);

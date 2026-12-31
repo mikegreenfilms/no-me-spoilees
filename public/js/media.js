@@ -13,13 +13,13 @@ function cargarApi() {
 export async function prepararVideo(el) {
   caja = el; try { await cargarApi(); } catch { return false; }
   if (player) return true; const d = document.createElement('div'); el.append(d);
-  listo = new Promise(ok => { player = new YT.Player(d, { width: '100%', height: '100%', host: 'https://www.youtube.com', playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1, autoplay: 1, mute: 1, cc_load_policy: 0, origin: location.origin }, events: { onReady: () => ok(true), onStateChange: e => { if (quieto && e.data === 1) { seguia = true; player.pauseVideo(); return; } cambios.forEach(f => f(e.data)); }, onError: e => errores.forEach(f => f(e.data)) } }); setTimeout(() => ok(false), 12000); });
+  listo = new Promise(ok => { player = new YT.Player(d, { width: '100%', height: '100%', host: 'https://www.youtube.com', playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1, autoplay: 1, mute: 1, cc_load_policy: 0, hl: 'es-419', cc_lang_pref: 'es-419', origin: location.origin }, events: { onReady: () => ok(true), onStateChange: e => { if (quieto && e.data === 1) { seguia = true; player.pauseVideo(); return; } cambios.forEach(f => f(e.data)); }, onError: e => errores.forEach(f => f(e.data)) } }); setTimeout(() => ok(false), 12000); });
   return listo;
 }
 const cambios = new Set(), errores = new Set();
 // Pone un video en un segundo dado y resuelve cuando YA se ve en movimiento. false = no se pudo (bloqueado, borrado, sin conexión)
 export async function poner(id, { desde = 0, mudo = true, vel = 1 } = {}) {
-  if (!hayVideo || !player || !await listo) return false;
+  if (!hayVideo || !player || !await listo) return false; subtitulos(false);
   return new Promise(ok => {
     let hecho = false; const fin = v => { if (hecho) return; hecho = true; cambios.delete(c); errores.delete(x); clearTimeout(t); ok(v); }, c = s => { if (s === 1) { player.setPlaybackRate(vel); mudo ? player.mute() : (player.unMute(), player.setVolume(volumen)); setTimeout(() => fin(true), 120); } }, x = () => fin(false), t = setTimeout(() => fin(false), 11000);
     cambios.add(c); errores.add(x); player.mute(); player.loadVideoById({ videoId: id, startSeconds: Math.max(0, desde) });
@@ -34,6 +34,21 @@ export async function luz(id, s) {
   return Promise.race([espera(2500).then(() => null), (async () => { const i = new Image(); i.src = `/api/cuadro/${id}/${n}`; await i.decode(); const c = document.createElement('canvas'), W = c.width = 64, H = c.height = 36, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, F = [];
     for (let y = 0; y < H; y++) { let f = 0; for (let a = 0; a < W; a++) { const p = (y * W + a) * 4; f += d[p] * .2126 + d[p + 1] * .7152 + d[p + 2] * .0722; } F.push(f / W); }
     while (F.length > 12 && F[0] < 6) F.shift(); while (F.length > 12 && F.at(-1) < 6) F.pop(); /* sin las barras negras del cine */ return F.reduce((a, b) => a + b, 0) / F.length; })().catch(() => null)]);
+}
+// Pone un tráiler con sonido. Primero el doblado al español latino; si ese no anda, el original con subtítulos. Se arranca mudo para saber cuánto dura: algunos son cortitos
+export async function ponerHablado(p, desde = 38) {
+  for (const id of [p.la, p.yt]) {
+    if (!id || !await poner(id, { desde: 0, mudo: true })) continue; const d = duracion() || 120; ir(Math.min(desde, d * .35)); await espera(350); sonar(true); if (id !== p.la && !p.es) subtitulos(true); return true;
+  } return false;
+}
+// Subtítulos en español para los videos que están en inglés: los propios del video o, si no tiene, la traducción automática de YouTube
+let conSub = 0;
+export async function subtitulos(si) {
+  const v = si ? ++conSub || 1 : 0; try {
+    if (!si) { if (conSub) { conSub = 0; player.setOption('captions', 'track', {}); player.unloadModule('captions'); } return; }
+    player.loadModule('captions'); let l; for (let i = 0; i < 12 && !(l = player.getOption('captions', 'tracklist'))?.length; i++) { await espera(250); if (conSub !== v) return; }
+    if (!l?.length) return; const es = l.find(x => /^es/.test(x.languageCode)); player.setOption('captions', 'track', es ? { languageCode: es.languageCode } : { ...(l.find(x => /^en/.test(x.languageCode)) || l[0]), translationLanguage: { languageCode: 'es', languageName: 'Español' } });
+  } catch { /* si YouTube no deja, se ve sin subtítulos */ }
 }
 export const duracion = () => player?.getDuration?.() || 0;
 export const ir = s => player?.seekTo?.(s, true);

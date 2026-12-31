@@ -1,6 +1,6 @@
 // Modo desarrollador: jugar cualquier casilla al toque, sin dado ni partida. Usa los mismos desafíos y reglas que el juego real.
 import { G, mundo, avance, turno, caer, pendientes, corten, puedeVideo, sumar, seguir, terminar, BOTS, cine, media, pausa, golpe, locutor, estado, pintar, todosEsperan, cancelar, rivales, esc, azar } from './pantalla.js';
-import { verDe, tinteDe } from './base3d.js'; import { DICHOS } from './elencos.js'; import { TIPOS, TABLERO } from './casillas.js'; import { icono } from './iconos.js'; import { apura } from './tiempo.js'; import { activarSonido, silenciar, musicaOn, son } from './sonido.js';
+import { verDe, tinteDe } from './base3d.js'; import { DICHOS } from './elencos.js'; import { PELIS } from './contenido.js'; import { TIPOS, TABLERO } from './casillas.js'; import { icono } from './iconos.js'; import { apura } from './tiempo.js'; import { activarSonido, silenciar, musicaOn, son } from './sonido.js';
 const $ = s => document.querySelector(s), panel = $('#dev'), barra = $('#devBar');
 const GRUPOS = [['desafio', 'Desafíos'], ['castigo', 'Castigos'], ['premio', 'Premios']], LISTA = Object.keys(TIPOS).filter(t => t !== 'salida');
 const NOTAS = 'nms-notas-dev'; let notas = {}; try { notas = JSON.parse(localStorage.getItem(NOTAS)) || {}; } catch {}
@@ -48,11 +48,11 @@ async function probar(tipo) {
   termina();
 }
 
-// Recorre los clips de ¿Quién lo Dijo? y anota cuáles no se pueden ver en esta compu
+// Recorre los clips de ¿Quién lo Dijo? y los tráilers doblados, y anota cuáles no se pueden ver en esta compu
 async function revisaClips() {
-  if (DEV.ocupado) return; empieza('Revisión de clips'); actual = null; const L = DICHOS.flatMap(d => d.clips.map((k, i) => ({ t: d.t, yt: k.yt, i }))), mal = [], sin = new Set(DICHOS.map(d => d.t));
-  try { await puedeVideo(); await cine.abre('quien', 'Reviso clip por clip. Tarda un par de minutos.'); for (let i = 0; i < L.length && !DEV.corto; i++) { cine.sub(`Clip ${i + 1} de ${L.length}: ${L[i].t}`); cine.video(true); if (await media.poner(L[i].yt, { mudo: true })) sin.delete(L[i].t); else mal.push(`${L[i].t} (${L[i].yt})`); } await cine.cierra(); } catch (e) { console.error(e); }
-  informe = DEV.corto ? '' : `Clips de ¿Quién lo Dijo?: andan ${L.length - mal.length} de ${L.length}.\n${sin.size ? 'Frases sin ningún clip: ' + [...sin].join(', ') + '.\n' : 'Todas las frases tienen al menos un clip que anda.\n'}${mal.length ? 'No andan: ' + mal.join(', ') : ''}`; termina();
+  if (DEV.ocupado) return; empieza('Revisión de clips'); actual = null; const L = [...DICHOS.flatMap(d => d.clips.map(k => ({ t: d.t, yt: k.yt, frase: 1 }))), ...PELIS.filter(p => p.la).map(p => ({ t: p.t, yt: p.la }))], mal = [], malos = [], sin = new Set(DICHOS.map(d => d.t));
+  try { await puedeVideo(); await cine.abre('quien', 'Reviso video por video. Tarda unos minutos.'); for (let i = 0; i < L.length && !DEV.corto; i++) { cine.sub(`${L[i].frase ? 'Clip' : 'Tráiler doblado'}, ${i + 1} de ${L.length}: ${L[i].t}`); cine.video(true); const anda = await media.poner(L[i].yt, { mudo: true }), x = `${L[i].t} (${L[i].yt})`; if (!L[i].frase) { if (!anda) malos.push(x); } else if (anda) sin.delete(L[i].t); else mal.push(x); } await cine.cierra(); } catch (e) { console.error(e); }
+  informe = DEV.corto ? '' : `Clips de ¿Quién lo Dijo?: andan ${L.filter(x => x.frase).length - mal.length} de ${L.filter(x => x.frase).length}.\n${sin.size ? 'Frases sin ningún clip: ' + [...sin].join(', ') + '.\n' : 'Todas las frases tienen al menos un clip que anda.\n'}${mal.length ? 'No andan: ' + mal.join(', ') + '\n' : ''}Tráilers doblados: ${malos.length ? 'no andan ' + malos.join(', ') + ' (se usa el original)' : 'andan todos'}.`; termina();
 }
 let informe = '';
 

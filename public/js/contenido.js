@@ -136,6 +136,19 @@ export const PELIS = [
  {t:'Patoaventuras',a:['DuckTales','Pato aventuras'],y:1987,c:'disney',serie:1,e:'🦆💰🎩✈️',s:'Un pato avaro nada en monedas y se lleva a los sobrinos a lugares peligrosísimos.',m:['DuckTales Theme','ducktales']},
  {t:'Lilo y Stitch, la serie',a:['Lilo y Stitch','Lilo & Stitch la serie','Stitch'],y:2003,c:'disney',serie:1,e:'🌺💙👽🏄‍♀️',s:'Una nena de Hawái adoptó un perro azul que no era perro, y ahora aparecen los primos: seiscientos y pico.'},
 ];
+// Tráilers doblados al español latino. El juego usa estos primero; si alguno se borra o se bloquea, vuelve al `yt` de la peli.
+const LATINO = {
+  'Matrix': 'nxlkd0Asr_Y', 'Titanic': 'tbj0r6EHbLQ', 'Batman: El caballero de la noche': '81be0WlT2BU', 'Interestelar': 'LYS2O1nl9iM', 'Volver al futuro': 'azk_NQS2X9M', 'Toy Story': 'dcBfQyx-_08',
+  'Gladiador': 'nx9c0SeGy3k', 'Harry Potter y la piedra filosofal': 'tXRXEqd5AhQ', 'Avengers: Endgame': 'u7QErIFCc7k', 'Frozen': 'XW6sBY4zMy0', 'Shrek': 'TMIsxOsuwNA', 'Buscando a Nemo': 'TJ1oKY0T2o8',
+  'Deadpool': '0JnRdfiUMa8', 'John Wick': 'gtlg3P2lrts', 'El padrino': 'pA3_JYkhqDM', 'Barbie': 'zh4KhVSMwtQ', 'Oppenheimer': 'gMPEbJQun68', 'Duna': 'ndStFxq8zfU', 'Coco': 'dFy0wYW3LBo',
+  'Ratatouille': 'WjjX4pIqXgU', 'Up: Una aventura de altura': 'wJwcASR_TR0', 'Los increíbles': '87xXNb1Qrtg', 'Spider-Man: Un nuevo universo': '11X12iudxPM', 'Piratas del Caribe: La maldición del Perla Negra': 'BhrQ_zI4wIw',
+  'Stranger Things': '8XFCGvzbJS0', 'El juego del calamar': 'vcTETLBysgg', 'Merlina': '7aO2PMqnF5c', 'The Boys': '_OWHu4kvJ8Y', 'Cobra Kai': 'FtlwDTqkZbA', 'The Mandalorian': 'fWwBaMqlkOM',
+  'The Last of Us': 't6bsfA2gb-0', 'The Witcher': 'OK9PTSn5HUQ', 'Arcane': 'SzlSL_Gyfbc',
+};
+const HABLADAS = ['La casa de papel', 'La sociedad de la nieve', 'El secreto de sus ojos', 'Relatos salvajes', 'El Eternauta', 'Nueve reinas', 'Esperando la carroza', 'Casados con hijos', 'Los simuladores']; // ya son en español
+for (const p of PELIS) { if (LATINO[p.t]) p.la = LATINO[p.t]; if (HABLADAS.includes(p.t)) p.es = true; }
+export const enCastellano = p => !!(p.la || p.es);
+
 // CONTALA COMO PUEDAS: las 5 palabras que no se pueden decir para cada título
 export const PROHIBIDAS = {
  "Matrix": ["pastilla", "Neo", "computadora", "Keanu Reeves", "simulación"],
@@ -272,7 +285,7 @@ export const PROHIBIDAS = {
 // Más títulos para que el autocompletar del celular despiste
 export const SENUELOS = ['Rápido y furioso','Misión imposible','Indiana Jones','Piratas del Caribe','El conjuro','It','Los Simpson: La película','Friends','The Office','Lost','Dark','Peaky Blinders','Spider-Man','Los increíbles','Intensamente','Moana','Encanto','Nueve reinas','Whisky','Los simuladores','Casados con hijos','El laberinto del fauno','Amélie','Trainspotting','El gran Lebowski','Kung Fu Panda','Madagascar','Crepúsculo','Los juegos del hambre','El diablo viste a la moda','Búsqueda implacable','Top Gun','Náufrago','La máscara','Zoolander','El conde de Montecristo','Black Mirror','The Last of Us','Better Call Saul','House'];
 
-// Escenas para DOBLAJE. desde: segundo en que arranca (el jugador puede correrlo desde el celular)
+// Escenas para DOBLAJE. desde: segundo en que arranca (el jugador puede correrlo desde el celular) · es:1 si se habla en español. Se suman solas las de LATINO
 export const ESCENAS = [
  {t:'El señor de los anillos',n:'Gandalf no deja pasar a nadie',yt:'3bReJswiMGM',desde:55},
  {t:'Cuestión de honor',n:'La verdad y quién puede manejarla',yt:'9FnO3igOkOk',desde:35},
@@ -281,9 +294,9 @@ export const ESCENAS = [
  {t:'Forrest Gump',n:'¡Corré, Forrest!',yt:'bSMxl1V8FSg',desde:30},
  {t:'Batman: El caballero de la noche',n:'El Guasón pregunta por qué tan serio',yt:'TC_gixd1ZP0',desde:50},
  {t:'El Imperio contraataca',n:'Una noticia familiar difícil',yt:'m1q2lgZNc4U',desde:150},
- {t:'El secreto de sus ojos',n:'Un pedacito del tráiler',yt:'hKa8U-8vsfU',desde:40},
- {t:'Relatos salvajes',n:'Un pedacito del tráiler',yt:'CzJM3jYKjAg',desde:20},
- {t:'La sociedad de la nieve',n:'Un pedacito del tráiler',yt:'l9tP4M8URhQ',desde:45},
+ {t:'El secreto de sus ojos',es:1,n:'Un pedacito del tráiler',yt:'hKa8U-8vsfU',desde:40},
+ {t:'Relatos salvajes',es:1,n:'Un pedacito del tráiler',yt:'CzJM3jYKjAg',desde:20},
+ {t:'La sociedad de la nieve',es:1,n:'Un pedacito del tráiler',yt:'l9tP4M8URhQ',desde:45},
 ];
 
 export const FOLEY = [
