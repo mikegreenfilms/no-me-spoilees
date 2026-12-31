@@ -33,7 +33,7 @@ export async function luz(id, s) {
   if (window.DEMO) return null; const k = s / (duracion() || 120), n = k < .375 ? 1 : k < .625 ? 2 : 3;
   return Promise.race([espera(2500).then(() => null), (async () => { const i = new Image(); i.src = `/api/cuadro/${id}/${n}`; await i.decode(); const c = document.createElement('canvas'), W = c.width = 64, H = c.height = 36, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, F = [];
     for (let y = 0; y < H; y++) { let f = 0; for (let a = 0; a < W; a++) { const p = (y * W + a) * 4; f += d[p] * .2126 + d[p + 1] * .7152 + d[p + 2] * .0722; } F.push(f / W); }
-    while (F.length > 12 && F[0] < 6) F.shift(); while (F.length > 12 && F.at(-1) < 6) F.pop(); /* sin las barras negras del cine */ return F.reduce((a, b) => a + b, 0) / F.length; })().catch(() => null)]);
+    while (F.length > 12 && F[0] < 6) F.shift(); while (F.length > 12 && F.at(-1) < 6) F.pop(); /* sin las barras negras del cine */ const m = F.reduce((a, b) => a + b, 0) / F.length; return m < 3 ? null : m; /* negro total: YouTube no dio la muestra */ })().catch(() => null)]);
 }
 // Pone un tráiler con sonido. Primero el doblado al español latino; si ese no anda, el original con subtítulos. Se arranca mudo para saber cuánto dura: algunos son cortitos
 export async function ponerHablado(p, desde = 38) {
@@ -57,7 +57,7 @@ export const sonar = s => { if (player) s ? (player.unMute(), player.setVolume(v
 export const parar = () => { bucle(null); try { player?.stopVideo?.(); } catch {} pararAudio(); };
 let bu; export function bucle(a, largo) { clearInterval(bu); if (a == null) return; bu = setInterval(() => { const t = player.getCurrentTime?.() || 0; if (t > a + largo || t < a - 1.5) player.seekTo(a, true); }, 150); }
 // Arranca en un minuto al azar: carga, mira cuánto dura y salta lejos de placas y créditos
-export async function ponerAlAzar(id, op = {}) { const ok = await poner(id, { ...op, desde: 25 }); if (!ok) return null; const d = duracion() || 120, s = Math.floor(d * (.16 + Math.random() * .56)); ir(s); await espera(500); return s; }
+export async function ponerAlAzar(id, op = {}) { const ok = await poner(id, { ...op, desde: 25 }); if (!ok) return null; const d = duracion() || 120, s = Math.floor(d * (.16 + Math.random() * .46)) /* algunos cierran con una placa del canal desde el 65 % */; ir(s); await espera(500); return s; }
 
 let au; export function pararAudio() { if (au) { au.pause(); au.src = ''; au = null; } }
 export function cargarAudio(url) { pararAudio(); const a = au = new Audio(); a.preload = 'auto'; a.src = url; return new Promise(ok => { const t = setTimeout(() => ok(null), 8000); a.oncanplay = () => { clearTimeout(t); ok(a); }; a.onerror = () => { clearTimeout(t); ok(null); }; a.load(); }); }
