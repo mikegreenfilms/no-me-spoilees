@@ -39,7 +39,7 @@ export function pedir(j, vista, { seg = 40, valida, evento, bot } = {}) {
   });
 }
 export const cancelar = j => pend.get(j.id)?.listo(null), aviso = (j, m) => !j.bot && red.manda(j.id, m);
-function robot(v) { switch (v.v) { case 'tirar': return { v: { f: Math.random() } }; case 'votar': return { v: Math.random() < .66 }; case 'fotos': case 'opciones': return { v: Math.random() < .5 && v.ok != null ? v.ok : Math.random() * v.ops.length | 0, ms: 2500 + Math.random() * 5000 }; case 'elegir': return { v: azar(v.ops).id }; default: return { v: null }; } }
+function robot(v) { switch (v.v) { case 'tirar': return { v: { f: Math.random() } }; case 'votar': return { v: Math.random() < .66 }; case 'fotos': case 'colores': case 'opciones': return { v: Math.random() < .5 && v.ok != null ? v.ok : Math.random() * v.ops.length | 0, ms: 2500 + Math.random() * 5000 }; case 'elegir': return { v: azar(v.ops).id }; default: return { v: null }; } }
 
 function llega(id, m) {
   const j = yo(id);
@@ -66,7 +66,7 @@ const cara = j => `<img src="${mundo.fotos.de(verDe(j))}" alt="">`, popSVG = ico
 export function pintar() {
   if (G.fase === 'lobby') {
     const b = $('#empezar'), n = G.jug.length; b.disabled = n < (G.dev ? 1 : 2); $('#cuantos').textContent = n ? `${n} de ${ajustes.max} en la sala` : 'Nadie en la sala todavía'; b.textContent = n < 2 ? (n ? 'Falta uno más' : 'Faltan jugadores') : '¡Que empiece la función!'; if (G.dev) b.textContent = n ? 'Abrir el panel de pruebas' : 'Falta entrar un celular';
-    $('#largoTxt').textContent = { corto: 'Dos dados. Unos 5 minutos por jugador.', largo: 'Un dado. Unos 10 minutos por jugador.', extendida: 'Un dado y al centro se entra justo. Traigan abrigo.' }[G.largo] + (n > 8 && G.largo !== 'corto' ? ' Con tanta gente, conviene «Corto».' : ''); $('#queSale').textContent = completo() ? '' : resumen();
+    $('#largoTxt').textContent = { corto: 'Dos dados. Unos 5 minutos por jugador.', largo: 'Un dado. Unos 10 minutos por jugador.', extendida: 'Un dado, y ganar un desafío avanza 1 en vez de 2. Traigan abrigo.' }[G.largo] + (n > 8 && G.largo !== 'corto' ? ' Con tanta gente, conviene «Corto».' : ''); $('#queSale').textContent = completo() ? '' : resumen();
   }
   $('#tira').classList.toggle('muchos', G.jug.length > 8); $('#tira').innerHTML = G.jug.map((j, i) => `<div class="jug ${i === G.turno && G.fase === 'juego' ? 'on' : ''} ${j.vivo ? '' : 'off'}" style="--col:${tinteDe(j)}">${cara(j)}<div><b>${esc(j.nombre)}</b><small><span>${j.pos >= META ? '¡Llegó!' : j.pos ? 'casilla ' + j.pos : 'en la fila'}</span><span class="pops"><img src="${popSVG}" style="width:1.35em;height:1.35em;border:0;background:none;border-radius:0" alt="pops">${j.pops}</span></small></div></div>`).join(''); G.dev?.pinta?.();
 }
@@ -107,9 +107,10 @@ export function miopia(luz) { const { clara, media, oscura } = MIOPIA; if (luz =
 const cedula = j => mundo.fichas.get(j.id);
 async function mover(j, n) { // mueve sin activar la casilla nueva
   if (G.quieta) return; // modo desarrollador: el desafío se juega, la ficha no se mueve
-  let pasos = n; if (n > 0 && j.pos + n > META) pasos = META - j.pos; if (n < 0) { pasos = Math.max(n, -j.pos); j.st.atras += -pasos; } if (!pasos) return;
-  mundo.activa = null; j.pos = await mundo.mover(j.id, pasos); pintar(); estado();
-  if (n > 0 && G.largo === 'extendida' && j.pos >= META && pasos < n) { locutor('¡Te pasaste! En la versión extendida se entra justo.'); await pausa(700); const v = n - pasos; j.pos = await mundo.mover(j.id, -v); pintar(); }
+  if (n < 0) { n = Math.max(n, -j.pos); j.st.atras -= n; } if (!n) return; const sobra = Math.max(0, j.pos + n - META); // al Pop de Oro se entra justo: lo que sobra se camina para atrás
+  mundo.activa = null; let p = await mundo.mover(j.id, n - sobra);
+  if (sobra) { locutor(`¡${j.nombre} se pasó por ${sobra}! Al Pop de Oro se entra con el número justo.`); await golpe('¡TE PASASTE!', `Sobran ${sobra}: rebotás ${sobra} para atrás`, 1500); p = await mundo.mover(j.id, -sobra); }
+  j.pos = p; pintar(); estado();
 }
 const gano = j => j.pos >= META;
 async function corten(p, j) { p.gritos ||= new Set(); p.gritos.add(j.id); const hacen = Math.max(1, Math.ceil(rivales(p).filter(x => !x.bot).length / 2)); if (p.gritos.size < hacen) return; p.prenda = null; p.gritos = null; p.debe = (p.debe || 0) + 1; p.st.pierde++; estado(); son('claqueta'); locutor(`¡CORTEN! ${p.nombre} se salió del personaje: retrocede 1.`); }
@@ -124,7 +125,7 @@ async function tirarDado(j, n = 1, { titulo = 'Te toca tirar', nota = '' } = {})
   await mundo.tirar(v, Math.max(0, Math.min(1, +r?.f || .6))); return { total: v.reduce((a, b) => a + b, 0), v, extra: r?.empujon ? 2 : 0 };
 }
 async function avance(j) { // tira y camina, con las trabas y los empujones que tenga
-  const nd = G.largo === 'corto' ? 2 : 1, d = await tirarDado(j, nd, { nota: j.sombrero ? 'Hay uno con sombrero adelante: tu tirada vale la mitad.' : '' }); let n = d.total + d.extra, sub = d.extra ? `${d.total} + 2 de empujón` : '';
+  const falta = META - j.pos, nd = G.largo === 'corto' && falta > 6 ? 2 : 1, d = await tirarDado(j, nd, { nota: j.sombrero ? 'Hay uno con sombrero adelante: tu tirada vale la mitad.' : falta <= 6 * nd ? `Para el Pop de Oro necesitás ${falta} justo. Si te pasás, rebotás.` : '' }); let n = d.total + d.extra, sub = d.extra ? `${d.total} + 2 de empujón` : '';
   if (j.sombrero) { n = Math.ceil(n / 2); j.sombrero = false; sub = 'La mitad, por el del sombrero'; }
   await golpe(String(n), sub, 1000); mundo.guardarDados(); await mover(j, n);
 }
@@ -156,7 +157,7 @@ async function caer(j) { // devuelve true si tira de nuevo
 async function cambiar(a, b) { const p = a.pos, q = b.pos; mundo.mirar('general'); await pausa(600); await Promise.all([mundo.volarA(a.id, q), mundo.volarA(b.id, p)]); a.pos = q; b.pos = p; mundo.acomodar(p); mundo.acomodar(q); locutor(`${a.nombre} y ${b.nombre} cambiaron de butaca.`); pintar(); await pausa(900); }
 async function premiar(j, r) {
   const f = cedula(j); mundo.mirar('ficha', f); if (G.dev) G.dev.salio = r.ok; if (r.listo) return pintar();
-  if (r.ok) { j.pops++; j.st.gana++; f.estado = 'fiesta'; son('gana'); mundo.papelitos(50); locutor(frase('gana', j)); await golpe('¡GANASTE!', r.narra ? `${j.nombre} avanza 2 y ${r.narra.nombre} avanza 1` : '+2 casilleros y un pop', r.narra ? 2300 : 1700); await mover(j, 2); }
+  if (r.ok) { j.pops++; j.st.gana++; f.estado = 'fiesta'; son('gana'); mundo.papelitos(50); locutor(frase('gana', j)); const pr = G.largo === 'extendida' ? 1 : 2; await golpe('¡GANASTE!', r.narra ? `${j.nombre} avanza ${pr} y ${r.narra.nombre} avanza 1` : `+${pr} ${pr > 1 ? 'casilleros' : 'casillero'} y un pop`, r.narra ? 2300 : 1700); await mover(j, pr); }
   else { j.st.pierde++; f.estado = 'triste'; son('pierde'); locutor(frase('pierde', j)); await golpe('¡CORTEN!', r.narra ? `${j.nombre} y ${r.narra.nombre} retroceden 1` : 'Retrocedés 1', r.narra ? 2300 : 1600); await mover(j, -1); }
   f.estado = 'quieto'; if (r.narra && !gano(j)) { const g = cedula(r.narra); if (g) { g.estado = r.ok ? 'fiesta' : 'triste'; await mover(r.narra, r.ok ? 1 : -1); g.estado = 'quieto'; } } if (r.socio && !gano(j)) { locutor(`${r.socio.nombre} la adivinó: avanza 1.`); await mover(r.socio, 1); } if (!r.ok && r.robo) { r.robo.st.roba++; locutor(frase('roba', r.robo) + ' Avanza 1.'); await mover(r.robo, 1); } await pausa(400);
 }
@@ -166,7 +167,7 @@ async function empezar(sigue) {
   if (G.dev) return G.dev.abrir?.();
   if (G.fase === 'juego' || G.jug.length < 2) return; activarSonido(); G.fase = 'juego'; if (!sigue) { G.turno = 0; G.rondas = 0; } G.ganador = null; document.body.classList.remove('enlobby'); $('#bPausa').hidden = false; $('#lobby').hidden = true; mundo.aLaFila(); $('#hud').hidden = false; pintar(); estado(); todosEsperan('Se apagan las luces'); puedeVideo(); musicaOn(true); mundo.mirar('general'); son('claqueta');
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
-  await golpe('¡ACCIÓN!', 'El primero que llega al centro se queda con el Pop de Oro', 2400);
+  await golpe('¡ACCIÓN!', 'El primero que cae justo en el centro se queda con el Pop de Oro', 2400);
   while (true) {
     const j = G.jug[G.turno]; guardar(); if (j.vivo || j.bot || G.jug.every(x => !x.vivo)) { try { await turno(j); } catch (e) { console.error(e); $('#cine').hidden = true; $('#anuncio').hidden = true; if (window.ALFALLAR) window.ALFALLAR(e); } } else { locutor(`${j.nombre} salió de la sala: salteamos su turno.`); await pausa(1600); }
     mundo.activa = null; const f = cedula(j); if (f) f.estado = 'quieto'; await pendientes(); const g = G.jug.find(gano); if (g) return final(g);
@@ -175,7 +176,7 @@ async function empezar(sigue) {
 }
 async function final(j) {
   G.fase = 'fin'; $('#bPausa').hidden = true; G.ganador = j.id; borrar(); musicaOn(false); son('victoria'); pintar(); estado(); todosEsperan(''); $('#hud').hidden = true;
-  const mas = k => [...G.jug].sort((a, b) => b.st[k] - a.st[k])[0], P = [['Mejor protagonista', j, 'llegó al centro']], m = [['Favorito de la crítica', 'gana', 'desafíos ganados'], ['Marcha atrás de oro', 'atras', 'casilleros retrocedidos'], ['Robaescenas', 'roba', 'robos'], ['Peor guion', 'pierde', 'desafíos perdidos']]; for (const [t, k, d] of m) { const x = mas(k); if (x.st[k]) P.push([t, x, `${x.st[k]} ${x.st[k] === 1 ? d.replace(/s\b/g, '') : d}`]); }
+  const mas = k => [...G.jug].sort((a, b) => b.st[k] - a.st[k])[0], P = [['Mejor protagonista', j, 'cayó justo en el centro']], m = [['Favorito de la crítica', 'gana', 'desafíos ganados'], ['Marcha atrás de oro', 'atras', 'casilleros retrocedidos'], ['Robaescenas', 'roba', 'robos'], ['Peor guion', 'pierde', 'desafíos perdidos']]; for (const [t, k, d] of m) { const x = mas(k); if (x.st[k]) P.push([t, x, `${x.st[k]} ${x.st[k] === 1 ? d.replace(/s\b/g, '') : d}`]); }
   const e = $('#fin'); e.hidden = false; e.innerHTML = `<h1 class="relieve">¡${esc(j.nombre)} se lleva el Pop de Oro!</h1><div><div class="premios">${P.map(([t, x, d]) => `<div class="carton premio"><b>${t}</b>${esc(x.nombre)}: ${d}</div>`).join('')}</div><br><button class="boton v" id="otra">Otra función</button> <button class="boton c" id="cerrarFin">Cerrar la sala y volver al menú</button></div>`; $('#otra').onclick = volverAlLobby; $('#cerrarFin').onclick = terminar; decir(`${j.nombre} se lleva el Pop de Oro`); mundo.final(j.id);
 }
 function volverAlLobby() { $('#fin').hidden = true; mundo.reiniciar(); mundo.desfile = !G.solo; G.jug = G.jug.filter(j => j.vivo); for (const j of G.jug) { Object.assign(j, { pos: 0, pops: 1, pierde: 0, sombrero: 0, prenda: null, debe: 0, st: { gana: 0, pierde: 0, roba: 0, atras: 0, risas: 0 } }); mundo.entra(j.id, verDe(j), 0, j.nombre); } G.fase = 'lobby'; G.ganador = null; if (G.solo) return arrancaDemo(); document.body.classList.add('enlobby'); $('#lobby').hidden = false; mundo.mirar('lobby'); pintar(); estado(); todosEsperan(); }
@@ -215,7 +216,7 @@ const pintaB = () => { bs.innerHTML = svg('<path d="M4 9v6h4l6 5V4L8 9z"/>' + (c
 bs.onclick = () => { callado = !callado; silenciar(callado); pintaB(); }; bv.onclick = () => { vozOn = !vozOn; pintaB(); vozOn && decir('Hola. Soy el acomodador. Bajen la voz.'); }; $('#bPan').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
 const dr = $('#reglas'), abreReglas = () => { const f = g => Object.entries(TIPOS).filter(([k, t]) => t.g === g && k !== 'salida').map(([k, t]) => `<div><canvas width="160" height="160" data-i="${k}" style="--col:${t.col}"></canvas><span><b>${t.n}</b>${t.c}</span></div>`).join('');
   dr.innerHTML = `<header><h2>Cómo se juega</h2><button class="boton c" data-x aria-label="Cerrar">Cerrar</button></header>
-  <ol><li><b>Entren a la sala.</b> La tele es el tablero y cada celular es un mando. De 2 a 8 jugadores, o hasta 16 desde «Editar sala».</li><li><b>Tirá el dado</b> desde tu celular. Tu ficha avanza sola.</li><li><b>La casilla manda.</b> Puede ser un desafío, un castigo o un premio.</li><li><b>Si ganás el desafío,</b> avanzás 2 casilleros y te llevás un pop. <b>Si lo perdés,</b> retrocedés 1. Esos pasos extra no activan otra casilla.</li><li><b>En los de adivinar juegan todos.</b> Si fallás y otro la sabía, el primero que acertó avanza 1.</li><li><b>Gastá tus pops de a 2:</b> sumás 2 a tu tirada, o le tirás un popazo a alguien y retrocede 2.</li><li><b>Gana</b> el primero que llega al centro. Para frenar, está el botón de pausa en la tele y en cada celular.</li></ol>
+  <ol><li><b>Entren a la sala.</b> La tele es el tablero y cada celular es un mando. De 2 a 8 jugadores, o hasta 16 desde «Editar sala».</li><li><b>Tirá el dado</b> desde tu celular. Tu ficha avanza sola.</li><li><b>La casilla manda.</b> Puede ser un desafío, un castigo o un premio.</li><li><b>Si ganás el desafío,</b> avanzás 2 casilleros y te llevás un pop. <b>Si lo perdés,</b> retrocedés 1. Esos pasos extra no activan otra casilla.</li><li><b>En los de adivinar juegan todos.</b> Si fallás y otro la sabía, el primero que acertó avanza 1.</li><li><b>Gastá tus pops de a 2:</b> sumás 2 a tu tirada, o le tirás un popazo a alguien y retrocede 2.</li><li><b>Gana</b> el primero que cae justo en el Pop de Oro, en el centro. Si el número te sobra, rebotás para atrás lo que sobra. Para frenar, está el botón de pausa en la tele y en cada celular.</li></ol>
   <h3>Desafíos <small>los ganás o los perdés</small></h3><div class="cas">${f('desafio')}</div><h3>Castigos <small>pasan y listo</small></h3><div class="cas">${f('castigo')}</div><h3>Premios <small>disfrutalos</small></h3><div class="cas">${f('premio')}</div>`;
   dr.querySelectorAll('canvas').forEach(c => icono(c.getContext('2d'), c.dataset.i, 80, 80, 146)); dr.querySelector('[data-x]').onclick = () => dr.close(); dr.onclick = e => e.target === dr && dr.close(); dr.showModal(); dr.scrollTop = 0; }; $('#bRegla').onclick = $('#reglas1').onclick = abreReglas;
 // ---- Editar sala: qué entra en las casillas y cuánta gente

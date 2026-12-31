@@ -12,7 +12,7 @@ const RUTA = new URL('../assets/', import.meta.url).href;
 const B64 = false; // la demo en línea guarda los modelos como texto: hay hostings que no sirven .glb ni .hdr
 const binario = async f => { const t = (await (await fetch(RUTA + f + '.json')).json()).b, s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 export const glb = async f => B64 ? new GLTFLoader().parseAsync(await binario(f), '') : new GLTFLoader().loadAsync(ruta(f));
-const VERSION = 7; // subir este número al cambiar algo de assets/, así los navegadores bajan lo nuevo
+const VERSION = 8; // subir este número al cambiar algo de assets/, así los navegadores bajan lo nuevo
 export const ruta = f => `${RUTA}${f}?v=${VERSION}`;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const amort = (a, b, v, dt) => lerp(a, b, 1 - Math.exp(-v * dt));

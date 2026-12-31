@@ -1,6 +1,6 @@
 # ¡No me spoilees!
 
-Juego de mesa 3D de pelis y series para 2 a 16 personas. La tele (o la compu) es el tablero y cada celular es un jugador. Gana el primero que llega al centro y se queda con el Pop de Oro.
+Juego de mesa 3D de pelis y series para 2 a 16 personas. La tele (o la compu) es el tablero y cada celular es un jugador. Gana el primero que cae justo en el centro y se queda con el Pop de Oro. Si el número sobra, rebota para atrás lo que sobra.
 
 ## Arrancar
 
@@ -30,7 +30,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 - En las votaciones, el empate favorece al jugador.
 - **Pausa:** botón en la tele (o la tecla P) y en cada celular. Volver al menú termina la partida y cierra la sala; para volver a jugar hay que crear otra.
 - **Modo desarrollador:** el botón DESARROLLADOR del menú pide una contraseña y abre un panel para jugar cualquier casilla al toque, con celulares o solo, y anotar qué cambiar. La contraseña no está en el código: se define en la variable de entorno `CLAVE_DEV` (en Render: Environment). Sin esa variable, el modo queda cerrado.
-- **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado y al centro se entra con el número justo).
+- **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado, y ganar un desafío avanza 1 en vez de 2). En las tres se llega al Pop de Oro con el número justo; en Corto, a 6 casillas o menos se tira un solo dado para poder embocar.
 
 | Desafío | Qué hay que hacer |
 |---|---|
@@ -74,7 +74,7 @@ Todo está en `public/js/contenido.js`: pelis, emojis, tramas, escenas para dobl
 
 **Personajes a medida**: `public/personaje.html` arma la ficha con colores y accesorios y la guarda en el dispositivo que la creó. Los accesorios están en `public/js/munecos.js`, hechos con formas simples de three.js: para sumar uno alcanza con agregarle una línea.
 
-Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los personajes de Código de Barras con Peluca están en `public/js/barras.js`, una línea por personaje. Los elencos de Encuentra al Infiltrado y las frases de ¿Quién lo Dijo? están en `public/js/elencos.js`; las fotos de actores se piden en el momento a Wikipedia (solo las de licencia libre) y se muestra quién las sacó.
+Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los personajes de Código de Barras con Peluca están en `public/js/barras.js`, una línea por personaje. Los personajes de Se Destiñó en el Lavarropas están en `public/js/colores.js`: cada línea dice qué se destiñó, de qué color era y qué imagen de Wikipedia o Commons usa. El color se borra en el momento, en la tele; las imágenes no están en el proyecto y siguen siendo de sus dueños. Los elencos de Encuentra al Infiltrado y las frases de ¿Quién lo Dijo? están en `public/js/elencos.js`; las fotos de actores se piden en el momento a Wikipedia (solo las de licencia libre) y se muestra quién las sacó.
 
 ## Música, video y derechos
 

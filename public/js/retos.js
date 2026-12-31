@@ -3,14 +3,14 @@ import { G, cine, pedir, espera, todosEsperan, cancelar, aviso, rivales, azar, m
 import { pon as setTimeout, saca as clearTimeout, ahora } from './tiempo.js';
 import * as M from './media.js'; import { son } from './sonido.js'; import { iconoCanvas } from './iconos.js';
 import { ELENCOS, DICHOS, PARECIDAS, fotos, autores, cuadro, precarga } from './elencos.js';
-import { BARRAS, TINTA, preguntas } from './barras.js'; import { PELIS, FOLEY, TRADUCTOR, PROHIBIDAS, acierta } from './contenido.js'; import { filtra, escenas, cinco, contables, claseDe } from './categorias.js';
+import { BARRAS, TINTA, preguntas } from './barras.js'; import { DESTEÑIDOS, PALETA, opciones, traer } from './colores.js'; import { PELIS, FOLEY, TRADUCTOR, PROHIBIDAS, acierta } from './contenido.js'; import { filtra, escenas, cinco, contables, claseDe } from './categorias.js';
 const usadas = {}, vistas = {}; // no repite hasta agotar el mazo, y prefiere títulos que todavía no salieron en ninguna casilla
 const titulo = x => x.t ?? x.k ?? x[0], menos = l => { const v = x => vistas[titulo(x)] || 0, m = Math.min(...l.map(v)); return l.filter(x => v(x) === m); };
 function saca(k, lista) { const u = usadas[k] ||= new Set(); let l = lista.filter(x => !u.has(titulo(x))); if (!l.length) { u.clear(); l = lista; } const x = azar(menos(l)); u.add(titulo(x)); vistas[titulo(x)] = (vistas[titulo(x)] || 0) + 1; return x; }
 const BOT = { adivinar: ['tia', 'emoji', 'traductor'], cambio: { foto: 'emoji', oreja: 'tia', musica: 'traductor', doblaje: 'mimica' } };
 export const retoParaBot = t => ({ musica: 'traductor', doblaje: 'emoji', foley: 'tia', cinco: 'orden', mimica: 'emoji', contala: 'tia' })[t] || t;
 export const sinVideoCambio = (t, bot) => { const c = BOT.cambio[t] || t; return bot ? retoParaBot(c) : c; };
-const n = j => esc(j.nombre);
+const n = j => esc(j.nombre); let ultimoColor = '';
 
 // Todos escriben a la vez. El de turno tiene 3 intentos; si falla, cobra el primer rival que acertó.
 async function adivinar(j, p, seg, { titulo = '¿Qué peli o serie es?', alFinal, mas } = {}) { // mas: datos extra para el celular
@@ -67,6 +67,16 @@ export const RETOS = {
     const pista = setTimeout(() => cine.sub(x.grupo ? `Pista: es una ${k.serie ? 'serie' : 'peli'} que empieza con «${x.t.replace(/^(El|La|Los|Las|The) /, '')[0]}».` : `Pista: sale de una ${k.serie ? 'serie' : 'peli'} y su nombre empieza con «${x.id.replace(/^(El|La|Los|Las|Un|Una) /, '')[0]}».`), 18000);
     const r = await adivinar(j, { t: x.t, a: [...(peli?.a || []), ...x.q.flatMap(p => [p.n, ...p.alias])] }, 38, { titulo: x.grupo ? '¿De qué peli o serie son?' : '¿Qué personaje es?', mas: { sug: 'personajes' }, alFinal: () => clearTimeout(pista) });
     todosEsperan(r.ok ? `¡${j.nombre} acertó!` : 'Miren la pantalla'); cine.sub(r.ok ? `¡Correcto, ${j.nombre}!` : r.robo ? `${j.nombre} falló, pero ${r.robo.nombre} la tenía` : 'No era por ahí'); cine.pon(`${columnas(x.q, true)}${!x.grupo && x.id === x.t ? '' : `<div class="titulo4">${esc(x.t)}</div>`}`, r.ok ? '#9be3b8' : '#ffb1a6'); await pausa(5200); await cine.cierra(); return r;
+  },
+  // Un personaje sin su color de siempre y cuatro colores; al final recupera el verdadero
+  async lavado(j) {
+    await cine.abre('lavado', 'Entró con un color y salió con otro. ¿Cuál tenía?'); todosEsperan('Esperando que termine el centrifugado…'); cine.pon('<div class="g">Centrifugando…</div>', '#ffd0c4'); const U = usadas.lavado ||= new Set(), T = filtra(DESTEÑIDOS); let x, im;
+    for (let i = 0; i < 5 && !im; i++) { let L = T.filter(p => !U.has(p.q)); if (!L.length) { U.clear(); L = T; } const otro = L.filter(p => p.c !== ultimoColor); x = azar(menos(otro.length ? otro : L)); U.add(x.q); im = await traer(x); }
+    if (!im) { await cine.cierra(); return RETOS.traductor(j); } ultimoColor = x.c; vistas[x.t] = (vistas[x.t] || 0) + 1; const ops = opciones(x.c, mezcla), c = ops.indexOf(x.c), son1 = /^(los|las) /.test(x.q) ? 'eran' : 'era', preg = `¿De qué color ${son1} ${x.q}?`, may = s => s[0].toUpperCase() + s.slice(1);
+    cine.sub('Elegí el color en tu celular. Hay una sola chance.'); cine.pon(`<h3 class="titulo4">${esc(preg)}</h3><div class="lavado"><div class="ropa"></div><div class="tintes">${ops.map((o, i) => `<div style="--t:${PALETA[o][1]}"><i>${LETRA[i]}</i><b>${may(o)}</b></div>`).join('')}</div></div>`, '#ffd0c4');
+    im.color.className = 'vivo'; document.querySelector('.ropa')?.append(im.gris, im.color); const r = await elegir4(j, { v: 'colores', titulo: preg, ops: ops.map(may), tintes: ops.map(o => PALETA[o][1]) }, c, 22);
+    document.querySelector('.ropa')?.classList.add('lista'); document.querySelectorAll('.tintes > div').forEach((d, i) => d.classList.add(i === c ? 'ok' : 'mal')); cine.sub(r.ok ? `¡Sí! ${may(x.q.replace(/ \(.*\)$/, ''))} ${son1} de color ${x.c}.` : `${may(x.q.replace(/ \(.*\)$/, ''))} ${son1} de color ${x.c}.`); todosEsperan(r.ok ? `¡${j.nombre} la sabía!` : 'Miren la pantalla');
+    document.querySelector('#contenido')?.insertAdjacentHTML('beforeend', `<small class="cred">${esc(im.cred)}</small>`); await pausa(5600); await cine.cierra(); return r;
   },
   async emoji(j) { const p = saca('emoji', filtra(PELIS)); await cine.abre('emoji', 'Traducí los emojis a un título.'); cine.pon(`<div class="em">${p.e}</div>`, '#bcd0ff'); const r = await adivinar(j, p, 35); await revela(p, r, j); await cine.cierra(); return r; },
   async traductor(j) {
