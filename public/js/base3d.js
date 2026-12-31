@@ -12,7 +12,7 @@ const RUTA = new URL('../assets/', import.meta.url).href;
 const B64 = false; // la demo en línea guarda los modelos como texto: hay hostings que no sirven .glb ni .hdr
 const binario = async f => { const t = (await (await fetch(RUTA + f + '.json')).json()).b, s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 export const glb = async f => B64 ? new GLTFLoader().parseAsync(await binario(f), '') : new GLTFLoader().loadAsync(ruta(f));
-const VERSION = 8; // subir este número al cambiar algo de assets/, así los navegadores bajan lo nuevo
+const VERSION = 9; // subir este número al cambiar algo de assets/, así los navegadores bajan lo nuevo
 export const ruta = f => `${RUTA}${f}?v=${VERSION}`;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const amort = (a, b, v, dt) => lerp(a, b, 1 - Math.exp(-v * dt));
@@ -29,7 +29,8 @@ export class Reloj {
 // ---- trama de puntos en las sombras: el sello gráfico del juego, llevado al 3D ----
 // figura: además usa la oclusión guardada en el modelo (atributo _occ, 0 si no está), no ensucia lo negro con puntos y le da un filo de luz al borde
 export function conTrama(m, fuerza = .5, escala = 5, base = 0, figura = false) {
-  m.onBeforeCompile = s => {
+  const tam = typeof escala === 'number' ? { value: escala } : escala; m.onBeforeCompile = s => { s.uniforms.uTrama = tam; // el tamaño del punto acompaña a la resolución
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTrama;');
     if (figura) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _occ; varying float vOcc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOcc = _occ;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOcc;').replace('#include <opaque_fragment>', `
@@ -39,7 +40,7 @@ export function conTrama(m, fuerza = .5, escala = 5, base = 0, figura = false) {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
       outgoingLight += diffuseColor.rgb * ${base.toFixed(2)};
       { float lumA = max(.06, dot(diffuseColor.rgb, vec3(.3,.59,.11))); float L = dot(outgoingLight, vec3(.3,.59,.11)) / lumA;
-        vec2 q = mat2(.866,-.5,.5,.866) * gl_FragCoord.xy / ${escala.toFixed(1)}; float d = length(fract(q) - .5); float r = smoothstep(.72, .22, L) * .62;
+        vec2 q = mat2(.866,-.5,.5,.866) * gl_FragCoord.xy / uTrama; float d = length(fract(q) - .5); float r = smoothstep(.72, .22, L) * .62;
         outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(.30,.22,.50), (1. - smoothstep(r - .08, r + .02, d)) * step(.02, r) * ${figura ? 'smoothstep(.03, .16, dot(diffuseColor.rgb, vec3(.3,.59,.11))) * ' : ''}${fuerza.toFixed(2)}); }
       #include <opaque_fragment>`);
   }; return m;
@@ -65,7 +66,7 @@ export async function ambiente(ren) {
 
 // ---- personajes ----
 export class Elenco {
-  constructor(gltf, { trama = 5, env = 1.15, base = 0 } = {}) { this.g = gltf.scene; this.mat = conTrama(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .48, metalness: 0, envMapIntensity: env }), .34, trama, base, true); this.bor = contorno(.022, '#14123a', .13); this.borF = contorno(.022, '#14123a', .07); }
+  constructor(gltf, { trama = 5, env = 1.15, base = 0 } = {}) { this.g = gltf.scene; this.trama = { value: trama }; this.mat = conTrama(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .48, metalness: 0, envMapIntensity: env }), .34, this.trama, base, true); this.bor = contorno(.022, '#14123a', .13); this.borF = contorno(.022, '#14123a', .07); }
   crear(q) { return new Ficha(this, q); } // número de ficha, o un personaje a medida
 }
 export class Ficha {
@@ -114,14 +115,19 @@ export class Fotos {
   }
   saca(o) {
     const { ren, px, buf } = this, viejo = ren.getRenderTarget(), ca = ren.getClearAlpha(); this.esc.add(o); ren.setClearAlpha(0); ren.setRenderTarget(this.rt); ren.clear(); ren.render(this.esc, this.cam); ren.readRenderTargetPixels(this.rt, 0, 0, px, px, buf); this.esc.remove(o); ren.setRenderTarget(viejo); ren.setClearAlpha(ca);
+    if (this.rt.samples && !buf.some(x => x)) { this.rt.dispose(); this.rt = new THREE.WebGLRenderTarget(px, px, { colorSpace: THREE.SRGBColorSpace }); return this.saca(o); } // hay placas viejas que no suavizan bordes fuera de pantalla: va sin suavizar
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), im = x.createImageData(px, px);
     for (let y = 0; y < px; y++) im.data.set(buf.subarray((px - 1 - y) * px * 4, (px - y) * px * 4), y * px * 4); for (let k = 0; k < im.data.length; k += 4) { const a = im.data[k + 3] / 255; if (a > 0 && a < 1) for (let j = 0; j < 3; j++) im.data[k + j] = Math.min(255, im.data[k + j] / a); }
     x.putImageData(im, 0, 0); return c.toDataURL();
   }
   todas() { return FICHAS.map((_, i) => this.de(i)); }
 }
+let _mancha; export function mancha() { // sombra pintada, para los equipos que no pueden con la de verdad
+  if (!_mancha) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(13,10,51,.62)'); g.addColorStop(.55, 'rgba(13,10,51,.4)'); g.addColorStop(1, 'rgba(13,10,51,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); _mancha = [new THREE.PlaneGeometry(1.5, 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })]; }
+  const m = new THREE.Mesh(..._mancha); m.position.set(.06, .025, .02); m.renderOrder = -1; return m;
+}
 export function luzDeTarima(px = 1024) { // la luz de los celulares y del taller: sombra corta y de borde suave, ajustada a la ficha
-  const l = new THREE.DirectionalLight('#fff', 2.6); l.position.set(-2.4, 6.5, 4.2); l.castShadow = true; l.shadow.mapSize.set(px, px); Object.assign(l.shadow.camera, { left: -1.7, right: 1.7, top: 2.4, bottom: -1.5, near: 3, far: 13 }); l.shadow.bias = -.0008; l.shadow.normalBias = .02; l.shadow.radius = 5; return l;
+  const l = new THREE.DirectionalLight('#fff', 2.6); l.position.set(-2.4, 6.5, 4.2); l.castShadow = px > 0; l.shadow.mapSize.set(px || 512, px || 512); Object.assign(l.shadow.camera, { left: -1.7, right: 1.7, top: 2.4, bottom: -1.5, near: 3, far: 13 }); l.shadow.bias = -.0008; l.shadow.normalBias = .02; l.shadow.radius = 5; return l;
 }
 export const verDe = j => j.look || j.ficha, tinteDe = j => colorDe(j.look, FICHAS[j.ficha].col); // cómo se ve un jugador, sea de fábrica o a medida
 export function tarima() { // plataforma ilustrada donde posa la ficha

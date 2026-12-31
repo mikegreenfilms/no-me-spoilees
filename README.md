@@ -94,3 +94,16 @@ Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los pe
 `herramientas/5_fichas.py` modela y exporta solo los ocho personajes (tarda unos 15 segundos). Después de correrlo hay que subir `VERSION` en `public/js/base3d.js`.
 
 Si la compu anda lenta, abrí `http://localhost:3000/?liviano`.
+
+## Rendimiento: el juego se adapta solo
+
+`public/js/rendimiento.js` reconoce si es una tele, una compu, un celular, una tableta o una consola, mira la placa de video y elige un nivel de imagen para arrancar (Mínima, Fluida, Equilibrada, Alta o Máxima). Después mide cada cuadro mientras se juega: si no llega a 60 por segundo baja primero la resolución y después el nivel; si sobra, sube. Si bajar no ayuda, lo deshace. Lo aprendido queda guardado en ese equipo.
+
+- En la tele o la compu, el botón del velocímetro (arriba a la derecha) muestra qué detectó y permite fijar la calidad a mano. Para probar: `?calidad=0` a `?calidad=4`.
+- Mientras un desafío tapa el tablero, el 3D no se dibuja.
+- Los niveles bajos usan `fichas-l.glb` y `tablero-m.webp`, que salen de `5_fichas.py` y `2_pintar.mjs` junto con los originales.
+
+## Compilación
+
+`npm install` corre `compilar.js`, que deja en `.listo/` un código más chico, ya comprimido y compatible con navegadores de 2019 en adelante (probado en Chrome 78, 80, 88 y 92; hace falta WebGL 2). Si se cambia algo en `public/`, hay que correr `npm run compilar` o el servidor vuelve a usar los archivos originales, que solo andan en navegadores actuales.
+

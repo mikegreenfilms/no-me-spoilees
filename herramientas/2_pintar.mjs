@@ -8,5 +8,5 @@ const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--
 const sal=process.argv[2]||'/tmp';
 for(const [q,n] of [['?hoja','hoja'],['','tablero']]){await p.goto('http://localhost:8099/pintor.html'+q);await p.waitForFunction(()=>document.title=='ok',null,{timeout:120000});
  const d=await p.evaluate(()=>document.querySelector('canvas').toDataURL('image/png'));fs.writeFileSync(`${sal}/${n}.png`,Buffer.from(d.split(',')[1],'base64'));
- if(n=='tablero'){const w=await p.evaluate(()=>document.querySelector('canvas').toDataURL('image/webp',.9));fs.writeFileSync(raiz+'/public/assets/tablero.webp',Buffer.from(w.split(',')[1],'base64'))}}
+ if(n=='tablero'){const w=await p.evaluate(()=>document.querySelector('canvas').toDataURL('image/webp',.9));fs.writeFileSync(raiz+'/public/assets/tablero.webp',Buffer.from(w.split(',')[1],'base64'));const m=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(document.querySelector('canvas'),0,0,2048,2048);return c.toDataURL('image/webp',.9)});fs.writeFileSync(raiz+'/public/assets/tablero-m.webp',Buffer.from(m.split(',')[1],'base64'))}}
 await b.close();s.close();

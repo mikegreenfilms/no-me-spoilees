@@ -1,6 +1,6 @@
 // El mundo 3D de la pantalla grande: tablero horneado en Blender, fichas, dados con física, cámara y partículas.
 import * as C from '../vendor/cannon-es.js';
-import { THREE, Elenco, Reloj, E, glb, ruta, ambiente, amort, lerp, crearDado, Fotos, NORMAL } from './base3d.js';
+import { THREE, Elenco, Reloj, E, glb, ruta, ambiente, amort, lerp, crearDado, Fotos, NORMAL, mancha } from './base3d.js'; import { bucle } from './rendimiento.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -11,13 +11,13 @@ import { son } from './sonido.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export class Mundo extends Reloj {
-  constructor(cv, baja) { super(); this.cv = cv; this.baja = baja; this.fichas = new Map(); this.part = []; this.ondas = []; this.tiembla = 0; this.nf = 0; this.brilloCel = []; this.vista = 'lobby'; this.desfile = false; }
+  constructor(cv, ritmo) { super(); this.cv = cv; this.ritmo = ritmo; this.fichas = new Map(); this.part = []; this.ondas = []; this.tiembla = 0; this.brilloCel = []; this.vista = 'lobby'; this.desfile = false; }
   async cargar(avance = () => {}) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio, this.baja ? 1 : 1.75)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.setClearColor('#5b1030');
+    const Q = this.ritmo.q, chica = Q.liviano || this.ritmo.eq.tex < 4096, r = this.r = new THREE.WebGLRenderer({ canvas: this.cv, antialias: !!Q.directo && Q.aa > 0, powerPreference: 'high-performance' });
+    r.setPixelRatio(this.ritmo.razon(innerWidth, innerHeight)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.setClearColor('#5b1030');
     const e = this.e = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(36, 1, .5, 160); this.obj = V(0, 1, 0); this.cam.position.set(0, 30, 60);
-    let n = 0; const T = 9, paso = p => p.then(x => (avance(++n / T), x)), tl = new THREE.TextureLoader(), tex = (f, srgb = true) => paso(tl.loadAsync(ruta(f)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = f !== 'tablero.webp' && f !== 'luz.webp' ? true : false; t.anisotropy = r.capabilities.getMaxAnisotropy(); return t; }));
-    const [T0, H, tab, esc, fic, tro, lam, luz, pis] = await Promise.all([paso(fetch(ruta('tablero.json')).then(x => x.json())), paso(fetch(ruta('horneado.json')).then(x => x.json())), paso(glb('tablero.glb')), paso(glb('escena.glb')), paso(glb('fichas.glb')), paso(glb('trofeo.glb')), tex('tablero.webp'), tex('luz.webp'), tex('piso.webp')]);
+    let n = 0; const T = 9, paso = p => p.then(x => (avance(++n / T), x)), tl = new THREE.TextureLoader(), tex = (f, srgb = true) => paso(tl.loadAsync(ruta(f)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = f === 'piso.webp'; t.anisotropy = Math.min(Q.aniso, r.capabilities.getMaxAnisotropy()); return t; }));
+    const [T0, H, tab, esc, fic, tro, lam, luz, pis] = await Promise.all([paso(fetch(ruta('tablero.json')).then(x => x.json())), paso(fetch(ruta('horneado.json')).then(x => x.json())), paso(glb('tablero.glb')), paso(glb('escena.glb')), paso(glb(Q.liviano ? 'fichas-l.glb' : 'fichas.glb')), paso(glb('trofeo.glb')), tex(chica ? 'tablero-m.webp' : 'tablero.webp'), tex('luz.webp'), tex('piso.webp')]);
     this.T = T0; this.env = e.environment = await ambiente(r);
     // tablero: ilustración × luz global horneada
     const mb = new THREE.MeshLambertMaterial({ map: lam, lightMap: luz, lightMapIntensity: Math.PI * H.luzMax * 1.0 }); luz.channel = 1; // la luz tiene sus propias coordenadas: los costados son de color liso
@@ -30,7 +30,7 @@ export class Mundo extends Reloj {
     // focos de la marquesina
     const fg = new THREE.SphereGeometry(.19, 12, 8); this.focos = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: '#fff' }), H.focos.length); const M = new THREE.Matrix4(); H.focos.forEach((f, i) => { this.focos.setMatrixAt(i, M.makeTranslation(...f)); this.focos.setColorAt(i, new THREE.Color(1, 1, 1)); }); e.add(this.focos);
     // luz viva (acompaña a la horneada) y sombras de fichas y dados
-    const s = this.sol = new THREE.DirectionalLight('#ffe9cf', .85); s.position.set(-13, 26, 15); s.castShadow = true; s.shadow.mapSize.set(this.baja ? 1024 : 2048, this.baja ? 1024 : 2048); Object.assign(s.shadow.camera, { left: -24, right: 24, top: 26, bottom: -22, near: 5, far: 70 }); s.shadow.bias = -.0006; s.shadow.normalBias = .03; s.shadow.radius = 4; e.add(s);
+    const s = this.sol = new THREE.DirectionalLight('#ffe9cf', .85); s.position.set(-13, 26, 15); s.castShadow = Q.sombra > 0; s.shadow.mapSize.set(Q.sombra || 512, Q.sombra || 512); Object.assign(s.shadow.camera, { left: -24, right: 24, top: 26, bottom: -22, near: 5, far: 70 }); s.shadow.bias = -.0006; s.shadow.normalBias = .03; s.shadow.radius = 4; e.add(s);
     const rosa = new THREE.DirectionalLight('#ff7ac0', .7); rosa.position.set(16, 8, -9); e.add(rosa);
     const som = new THREE.Mesh(new THREE.CircleGeometry(3.95, 48), new THREE.ShadowMaterial({ color: '#0d0a33', opacity: .42 })); som.rotation.x = -Math.PI / 2; som.position.set(0, -.15, 19.2); som.receiveShadow = true; e.add(som);
     // haces de proyector
@@ -42,10 +42,24 @@ export class Mundo extends Reloj {
     this.dados = [0, 1].map(() => { const d = crearDado(1.45, undefined, undefined, undefined, 2.4); d.visible = false; e.add(d); return d; });
     // aro que marca de quién es el turno
     this.aro = new THREE.Mesh(new THREE.TorusGeometry(.62, .06, 12, 56), new THREE.MeshBasicMaterial({ color: '#fff' })); this.aro.rotation.x = Math.PI / 2; this.aro.visible = false; e.add(this.aro);
-    this.prepararParticulas(); r.info.autoReset = true;
-    this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: this.baja ? 0 : 4 })); this.comp.addPass(new RenderPass(e, this.cam)); if (!this.baja) this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .5, 1.5)); this.comp.addPass(new OutputPass());
-    const med = () => { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); this.comp.setPixelRatio(r.getPixelRatio()); this.comp.setSize(w, h); this.cam.aspect = w / h; if (this.simula) this.cam.setViewOffset(w, h, w > 760 ? w * .125 : 0, w > 760 ? 0 : h * .26, w, h); this.cam.updateProjectionMatrix(); }; addEventListener('resize', med); med(); this.medir = med;
-    let a = performance.now(); const vuelta = () => { const h = performance.now(), dt = Math.min(.05, (h - a) / 1000); a = h; this.cuadro(this.congelado ? 0 : dt * (this.prisa || 1)); if (!document.hidden && dt < .05) { this.ms = lerp(this.ms || dt, dt, .03); if (++this.nf > 150) { this.nf = 0; const pr = r.getPixelRatio(); if (this.ms > .024 && pr > .65) { r.setPixelRatio(Math.max(.65, pr * .8)); this.ms = 0; med(); } } } }; r.setAnimationLoop(vuelta);
+    this.prepararParticulas(); this.armar();
+    const med = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(this.ritmo.razon(w, h)); r.setSize(w, h, false); if (this.comp) { this.comp.setPixelRatio(r.getPixelRatio()); this.comp.setSize(w, h); } this.elenco.trama.value = 4 * r.getPixelRatio(); this.cam.aspect = w / h; if (this.simula) this.cam.setViewOffset(w, h, w > 760 ? w * .125 : 0, w > 760 ? 0 : h * .26, w, h); this.cam.updateProjectionMatrix(); }; addEventListener('resize', med); med(); this.medir = med;
+    this.ritmo.aplica = nivel => { if (nivel) this.armar(); med(); }; this.calienta(); let ult = 0;
+    bucle(r, this.ritmo, dt => {
+      this.ritmo.quieto = !!(this.tapado || this.congelado || document.hidden); const D = this.congelado ? 0 : dt * (this.prisa || 1), n = Math.max(1, Math.ceil(D / .034)); for (let i = 0; i < n; i++) this.cuadro(D / n); // en un equipo lento el juego no va en cámara lenta: da más pasos por cuadro
+      if (this.tapado) return; if (this.congelado && performance.now() - ult < 400) return; ult = performance.now(); this.dibuja(); // lo que no se ve, no se dibuja
+    });
+  }
+  armar() { // pone en marcha lo que corresponde al nivel actual
+    const { r, ritmo: { q } } = this; if (this.comp) { this.comp.passes.forEach(p => p.dispose?.()); this.comp.dispose(); this.comp = null; }
+    if (!q.directo) { this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: q.aa })); this.comp.addPass(new RenderPass(this.e, this.cam)); if (q.brillo) this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .5, 1.5)); this.comp.addPass(new OutputPass()); }
+    const s = this.sol; if (s.castShadow !== q.sombra > 0) s.castShadow = q.sombra > 0; if (q.sombra && s.shadow.mapSize.x !== q.sombra) { s.shadow.mapSize.set(q.sombra, q.sombra); s.shadow.map?.dispose(); s.shadow.map = null; }
+    this.haces.forEach(h => h.visible = q.haces); for (const f of this.fichas.values()) f.mancha.visible = !q.sombra;
+  }
+  dibuja() { this.comp ? this.comp.render() : this.r.render(this.e, this.cam); }
+  calienta() { // dibuja una vez todo lo que va a aparecer después, con la pantalla de carga puesta: así no hay tirones la primera vez
+    const f = this.elenco.crear(0), S = Object.values(this.mp).flat().map((m, i) => { const s = new THREE.Sprite(m); s.position.set(i % 8 - 4, 3, (i >> 3) - 2); return s; }), o = [f.raiz, ...S], c = this.cam.position.clone(); f.raiz.position.set(0, .5, 9); this.e.add(...o); this.dados.forEach((d, i) => { d.visible = true; d.position.set(i * 2 - 1, 1, 18); }); this.aro.visible = true; this.onda(V(0, 1, 6), '#fff');
+    this.cam.position.set(0, 30, 26); this.cam.lookAt(0, .2, 1.2); this.dibuja(); this.cam.position.copy(c); this.e.remove(...o); this.dados.forEach(d => d.visible = false); this.aro.visible = false; this.ritmo.pausa(3);
   }
   // ---------- cuadro a cuadro ----------
   cuadro(dt) {
@@ -57,7 +71,7 @@ export class Mundo extends Reloj {
     const col = this._c ||= new THREE.Color(); for (let i = 0; i < this.focos.count; i++) { const on = (i + Math.floor(t * 5)) % 3 === 0 || this.fiesta && Math.random() < .5; this.focos.setColorAt(i, on ? col.setRGB(4.5, 3.3, 1.7) : col.setRGB(1.1, .6, .25)); } this.focos.instanceColor.needsUpdate = true;
     this.haces.forEach((h, i) => { h.rotation.z = Math.sin(t * .35 + i * 2) * .22 + (h.userData.x ? -Math.sign(h.userData.x) * -.35 : 0); h.rotation.x = Math.cos(t * .27 + i) * .16; h.material.uniforms.a.value = (this.fiesta ? .3 : .13) * (h.userData.x ? 1 : .4); });
     this.trofeo.rotation.y = t * .6; this.trofeo.position.y = this.trofeoY ?? this.T.hCentro + .12 + Math.sin(t * 1.6) * .1;
-    this.moverParticulas(dt); this.moverCamara(dt); this.comp.render();
+    this.moverParticulas(dt); this.moverCamara(dt);
   }
   moverCamara(dt) {
     const t = this.t, an = Math.min(1, this.cam.aspect / 1.6), lejos = 1 / Math.max(.55, an); let p, o, v = 2.6;
@@ -80,7 +94,7 @@ export class Mundo extends Reloj {
       f.casa = { x: b.x + u * Math.cos(a) + w * Math.sin(a), z: b.z - u * Math.sin(a) + w * Math.cos(a), y: b.y, e }; });
   }
   async entra(id, quien, celda = 0, nombre = '') {
-    this.saca(id); const f = this.elenco.crear(quien); f.alto = Math.min(2.6, new THREE.Box3().setFromObject(f.raiz).max.y); if (nombre) { f.tag = this.etiqueta(nombre, f.col); this.e.add(f.tag); } f.celda = celda; f.casa = { x: 0, y: 0, z: 0, e: .66 }; f.volando = false; this.fichas.set(id, f); this.acomodar(celda); const q = f.casa; f.volando = true; f.estado = 'aire'; f.raiz.scale.setScalar(q.e); this.e.add(f.raiz);
+    this.saca(id); const f = this.elenco.crear(quien); f.alto = Math.min(2.6, new THREE.Box3().setFromObject(f.raiz).max.y); f.mancha = mancha(); f.mancha.visible = !this.ritmo.q.sombra; f.raiz.add(f.mancha); if (nombre) { f.tag = this.etiqueta(nombre, f.col); this.e.add(f.tag); } f.celda = celda; f.casa = { x: 0, y: 0, z: 0, e: .66 }; f.volando = false; this.fichas.set(id, f); this.acomodar(celda); const q = f.casa; f.volando = true; f.estado = 'aire'; f.raiz.scale.setScalar(q.e); this.e.add(f.raiz);
     await this.anim(.75, k => f.raiz.position.set(q.x, q.y + 14 * (1 - k), q.z), t => t * t); f.volando = false; f.estado = 'quieto'; f.vy = -9; if (!this.desfile) this.golpe(celda, 1.2); this.estallar(f.raiz.position, 'estrella', 14); son('cae'); this.acomodar(celda);
   }
   saca(id) { const f = this.fichas.get(id); if (!f) return; this.e.remove(f.raiz); if (f.tag) { this.e.remove(f.tag); f.tag.material.map.dispose(); f.tag.material.dispose(); } this.fichas.delete(id); if (this.activa === f) this.activa = null; this.acomodar(f.celda); }
@@ -132,7 +146,7 @@ export class Mundo extends Reloj {
       ojo: [hoja(k => k.ojo(50, 50, 42))], boca: [ic('doblaje')], toc: [ic('foley')], cinco: [ic('cinco')], rulero: [ic('tia')], peluca: [ic('barras')], burbuja: ['#ff8fcb', '#ffb81c', '#8fd8ff'].map(c => hoja(k => { k.circ(50, 50, 40, c, { t: '#fff', dir: 1 }); k.el(36, 34, 9, 6, '#fff', { s: 0, r: -.6 }); })), cara: [ic('emoji'), ic('prenda')], pregunta: [tx('?', '#ffb81c'), tx('¿', '#ff8fcb')], admira: [tx('!', '#f0432e'), ic('spoiler')], rayo: [hoja(k => k.p('M58 4L18 56H46L36 96L82 38H54Z', COL.mostaza, { s: 8 }))], claqueta: [ic('orden')], entrada: [ic('doble')], fuego: [ic('riesgo')], plata: [tx('$', '#12a66a')], calavera: [ic('reboot'), ic('critico')], galera: [ic('sombrero')],
       papel: ['#2a3fe5', '#f0432e', '#ff8fcb', '#ffb81c', '#12a66a', '#fff6e3'].map(c => hoja(k => k.rr(20, 32, 60, 36, 4, c, { s: 7 }), 48)), polvo: [hoja(k => k.circ(50, 50, 40, '#fff6e3', { s: 9 }))] };
   }
-  suelta(m, p, v, vida, tam, o = {}) { if (this.part.length > (this.baja ? 160 : 420)) return; const s = new THREE.Sprite(m); s.position.copy(p); s.scale.setScalar(tam); s.material = m; this.e.add(s); this.part.push({ s, v, t: 0, vida, tam, g: o.g ?? 17, giro: o.giro ?? (Math.random() - .5) * 8, roce: o.roce ?? .4 }); if (o.giro !== 0) { s.material = m.clone(); s.material.rotation = Math.random() * 6; s.userData.propio = true; } }
+  suelta(m, p, v, vida, tam, o = {}) { if (this.part.length > this.ritmo.q.part) return; const s = new THREE.Sprite(m); s.position.copy(p); s.scale.setScalar(tam); s.material = m; this.e.add(s); this.part.push({ s, v, t: 0, vida, tam, g: o.g ?? 17, giro: o.giro ?? (Math.random() - .5) * 8, roce: o.roce ?? .4 }); if (o.giro !== 0) { s.material = m.clone(); s.material.rotation = Math.random() * 6; s.userData.propio = true; } }
   estallar(p, tipo, n = 18, tam = .75) { const l = this.mp[tipo] || this.mp.estrella; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 4.5; this.suelta(l[i % l.length], V(p.x, p.y + .5, p.z), V(Math.cos(a) * r, 6 + Math.random() * 7, Math.sin(a) * r), .9 + Math.random() * .8, tam * (.6 + Math.random() * .7)); } }
   polvo(p) { for (let i = 0; i < 5; i++) { const a = i * 1.26 + Math.random(); this.suelta(this.mp.polvo[0], V(p.x, p.y + .12, p.z), V(Math.cos(a) * 2.4, .9, Math.sin(a) * 2.4), .38, .34, { g: 0, roce: 5, giro: 0 }); } }
   papelitos(n = 140) { for (let i = 0; i < n; i++) this.suelta(this.mp.papel[i % 6], V((Math.random() - .5) * 26, 14 + Math.random() * 10, (Math.random() - .5) * 20), V((Math.random() - .5) * 4, -1, (Math.random() - .5) * 4), 3.5 + Math.random() * 2, .55, { g: 2.2, roce: .8, giro: (Math.random() - .5) * 14 }); }
@@ -145,6 +159,6 @@ export class Mundo extends Reloj {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); m.position.set(p.x + 1.4, p.y + 3, p.z); this.e.add(m); this.anim(.3, k => m.scale.set(4.6 * k, 2.7 * k, 1), E.back).then(() => this.espera(.65)).then(() => this.anim(.2, k => m.material.opacity = 1 - k)).then(() => { this.e.remove(m); t.dispose(); m.material.dispose(); });
   }
   async lanzarPop(de, a) { const f = this.fichas.get(de), g = this.fichas.get(a), o = f.raiz.position.clone().add(V(0, 1.6, 0)), d = g.raiz.position.clone().add(V(0, 1, 0)); this.mirar('general'); await this.espera(.5); son('fiu'); const L = Array.from({ length: 14 }, () => { const s = new THREE.Sprite(this.mp.pop[0]); this.e.add(s); return { s, r: Math.random() * .16, x: Math.random() - .5, z: Math.random() - .5 }; }); await this.anim(1, (_, k) => L.forEach(q => { const u = Math.min(1, Math.max(0, (k - q.r) / .84)); q.s.position.set(lerp(o.x, d.x, u) + q.x, lerp(o.y, d.y, u) + Math.sin(u * Math.PI) * 7, lerp(o.z, d.z, u) + q.z); q.s.scale.setScalar(.8); })); L.forEach(q => this.e.remove(q.s)); this.estallar(d, 'pop', 30, .9); this.tiembla = .4; g.vy = -9; son('pum'); }
-  async final(id) { const f = this.fichas.get(id); this.fiesta = true; this.activa = null; this.mirar('centro'); f.estado = 'fiesta'; f.volando = true; const p = f.raiz.position; this.anim(1.1, k => { this.trofeoY = this.T.hCentro + k * 3.1; this.trofeo.scale.setScalar(.92 * (1 - k * .5)); }, E.back); await this.anim(.6, k => { p.set(lerp(p.x, 0, k), this.T.hCentro, lerp(p.z, 0, k)); f.raiz.scale.setScalar(lerp(.92, 1.7, k)); }); for (const g of this.fichas.values()) if (g !== f) g.estado = 'fiesta'; for (let i = 0; i < 9; i++) { this.papelitos(this.baja ? 14 : 45); this.estallar(V((Math.random() - .5) * 8, 3, (Math.random() - .5) * 5), 'pop', 12); son(i % 2 ? 'pop' : 'pum'); await this.espera(.5); } }
+  async final(id) { const f = this.fichas.get(id); this.fiesta = true; this.activa = null; this.mirar('centro'); f.estado = 'fiesta'; f.volando = true; const p = f.raiz.position; this.anim(1.1, k => { this.trofeoY = this.T.hCentro + k * 3.1; this.trofeo.scale.setScalar(.92 * (1 - k * .5)); }, E.back); await this.anim(.6, k => { p.set(lerp(p.x, 0, k), this.T.hCentro, lerp(p.z, 0, k)); f.raiz.scale.setScalar(lerp(.92, 1.7, k)); }); for (const g of this.fichas.values()) if (g !== f) g.estado = 'fiesta'; for (let i = 0; i < 9; i++) { this.papelitos(Math.round(this.ritmo.q.part / 9.5)); this.estallar(V((Math.random() - .5) * 8, 3, (Math.random() - .5) * 5), 'pop', 12); son(i % 2 ? 'pop' : 'pum'); await this.espera(.5); } }
   reiniciar() { this.fiesta = false; this.trofeoY = undefined; this.trofeo.scale.setScalar(.92); this.activa = null; for (const id of [...this.fichas.keys()]) this.saca(id); }
 }

@@ -1,6 +1,7 @@
 // El celular: tu ficha en 3D, el dado para revolear y los controles de cada desafío.
+import './viejo.js';
 import { THREE, Elenco, Reloj, glb, ambiente, crearDado, Fotos, tarima, luzDeTarima, verDe, tinteDe, FICHAS, amort } from './base3d.js';
-import { redCelular } from './red.js'; import { buscarCanciones } from './buscar.js'; import { iconoCanvas, icono } from './iconos.js'; import { son, activarSonido } from './sonido.js'; import { TITULOS, CHIPS_MUSICA, PERSONAJES } from './contenido.js'; import { NOMBRES } from './barras.js'; import { guardados, gemela, colorDe, TOPE } from './munecos.js';
+import { Ritmo, FICHA, bucle, equipo } from './rendimiento.js'; import { redCelular } from './red.js'; import { buscarCanciones } from './buscar.js'; import { iconoCanvas, icono } from './iconos.js'; import { son, activarSonido } from './sonido.js'; import { TITULOS, CHIPS_MUSICA, PERSONAJES } from './contenido.js'; import { NOMBRES } from './barras.js'; import { guardados, gemela, colorDe, TOPE } from './munecos.js';
 const $ = s => document.querySelector(s), P = $('#panel'), q = new URLSearchParams(location.search), PUENTE = q.has('puente'), LOCAL = q.has('local') && !PUENTE;
 const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -13,14 +14,14 @@ addEventListener('pointerdown', () => !mudo && activarSonido(), { once: true });
 // ================= escena 3D =================
 class Escena extends Reloj {
   async cargar() {
-    const cv = $('#c3d'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true;
+    const cv = $('#c3d'), ritmo = this.ritmo = new Ritmo({ tabla: FICHA, clave: 'ficha', ...(LOCAL && { forzado: Math.min(2, equipo().nivel) }) }), Q = ritmo.q, r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: Q.aa > 0, alpha: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true;
     const e = this.e = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); this.cam.position.set(0, 2.1, 7.2); this.cam.lookAt(0, .95, 0); const env = e.environment = await ambiente(r);
-    e.add(luzDeTarima(1024)); e.add(new THREE.HemisphereLight('#fff', '#ff8fcb', .9));
-    this.el = new Elenco(await glb('fichas.glb'), { trama: 5 * r.getPixelRatio() }); fotos = new Fotos(r, this.el, env, 160);
+    const sol = luzDeTarima(Q.sombra); e.add(sol); e.add(new THREE.HemisphereLight('#fff', '#ff8fcb', .9));
+    this.el = new Elenco(await glb(Q.liviano ? 'fichas-l.glb' : 'fichas.glb')); fotos = new Fotos(r, this.el, env, 160);
     this.tar = tarima(); e.add(this.tar);
     this.dados = [0, 1].map(() => { const d = crearDado(1.05); d.visible = false; e.add(d); return d; }); this.modo = 'ficha';
-    const med = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < 1.1 ? 34 : 30; this.cam.updateProjectionMatrix(); }; new ResizeObserver(med).observe(cv); med();
-    let a = performance.now(); r.setAnimationLoop(() => { const h = performance.now(), dt = Math.min(.05, (h - a) / 1000); a = h; this.cuadro(dt); });
+    const med = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setPixelRatio(ritmo.razon(w, h)); this.el.trama.value = 5 * r.getPixelRatio(); r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < 1.1 ? 34 : 30; this.cam.updateProjectionMatrix(); }; new ResizeObserver(med).observe(cv); med();
+    ritmo.aplica = () => { sol.castShadow = ritmo.q.sombra > 0; med(); }; bucle(r, ritmo, dt => { const n = Math.max(1, Math.ceil(dt / .034)); for (let i = 0; i < n; i++) this.cuadro(dt / n); r.render(e, this.cam); });
     let px = null; const es = $('#escena'); es.onpointerdown = ev => { px = [ev.clientX, ev.clientY, performance.now(), 0, 0]; es.setPointerCapture(ev.pointerId); this.agarra = this.modo === 'dado'; }; es.onpointermove = ev => { if (!px) return; const dx = ev.clientX - px[0], dy = ev.clientY - px[1]; if (this.modo === 'dado') { this.ox = dx / 90; this.oy = -dy / 90; } else if (this.f) this.f.raiz.rotation.y += (dx - px[3]) * .012; px[3] = dx; px[4] = dy; }; es.onpointerup = es.onpointercancel = ev => { if (!px) return; const dy = px[4], dt = (performance.now() - px[2]) / 1000, v = -dy / Math.max(.05, dt) / 1000; this.agarra = false; if (this.modo === 'dado' && dy < -45) this.lanza?.(Math.min(1, .25 + v * .45)); else if (this.f && this.modo !== 'dado' && Math.abs(px[3]) < 8) { this.f.vy = -8; snd('pop'); } this.ox = this.oy = 0; px = null; };
   }
   ficha(i) { const k = JSON.stringify(i); if (!this.el || this.cual === k) return; this.cual = k; if (this.f) this.e.remove(this.f.raiz); this.f = this.el.crear(i); this.f.vy = -8; this.e.add(this.f.raiz); }
@@ -28,7 +29,7 @@ class Escena extends Reloj {
   tira() { if (!this.el) return; this.modo = 'vuela'; const D = this.dados.filter(d => d.visible), y0 = D.map(d => d.position.y); return this.anim(.5, k => D.forEach((d, i) => { d.position.y = y0[i] + k * 6; d.rotation.x -= .5; d.rotation.z += .3; }), t => t * t).then(() => this.pondado(0)); }
   cuadro(dt) {
     this.paso(dt); const t = this.t; if (this.f) { this.f.paso(t, dt); const z = this.modo === 'ficha' ? 0 : -1.6; this.f.raiz.position.z = amort(this.f.raiz.position.z, z, 7, dt); this.f.raiz.position.x = amort(this.f.raiz.position.x, z ? -1.15 : 0, 7, dt); if (this.modo !== 'ficha') this.f.raiz.rotation.y = amort(this.f.raiz.rotation.y, .4, 5, dt); }
-    if (this.modo === 'dado') this.dados.forEach((d, i) => { if (!d.visible) return; const n = this.dados[1].visible, x = (n ? (i ? .75 : -.75) : .15) + (this.ox || 0), y = 1.05 + (this.oy || 0) + Math.sin(t * 2.4 + i) * .1; d.position.set(amort(d.position.x, x, 14, dt), amort(d.position.y, y, 14, dt), 1.1); const v = this.agarra ? 9 : 1; d.rotation.x += dt * v * .7; d.rotation.y += dt * v; }); this.r.render(this.e, this.cam);
+    if (this.modo === 'dado') this.dados.forEach((d, i) => { if (!d.visible) return; const n = this.dados[1].visible, x = (n ? (i ? .75 : -.75) : .15) + (this.ox || 0), y = 1.05 + (this.oy || 0) + Math.sin(t * 2.4 + i) * .1; d.position.set(amort(d.position.x, x, 14, dt), amort(d.position.y, y, 14, dt), 1.1); const v = this.agarra ? 9 : 1; d.rotation.x += dt * v * .7; d.rotation.y += dt * v; });
   }
 }
 const esce = new Escena();

@@ -1,6 +1,7 @@
 // La pantalla grande: arma la sala, lleva las reglas y dirige la función.
+import './viejo.js';
 import { Mundo } from './mundo.js'; import { FICHAS, verDe, tinteDe } from './base3d.js'; import { limpiaLook, gemela } from './munecos.js'; import { CATS, TODAS, ajustes, ajusta, completo, cuantos, resumen, puede, enSuLugar } from './categorias.js';
-import { TIPOS, TABLERO, META } from './casillas.js'; import { icono, iconoCanvas } from './iconos.js';
+import { Ritmo, NIVELES } from './rendimiento.js'; import { TIPOS, TABLERO, META } from './casillas.js'; import { icono, iconoCanvas } from './iconos.js';
 import { RedPantalla } from './red.js'; import { SalaTV, puenteCelular } from './sala.js'; import * as M from './media.js'; import { son, activarSonido, silenciar, musicaOn, bajarMusica, congelarSonido } from './sonido.js';
 import { pon as setTimeout, saca as clearTimeout, ahora, congela } from './tiempo.js';
 import { FRASES } from './contenido.js'; import { RETOS, retoParaBot, sinVideoCambio } from './retos.js';
@@ -10,7 +11,7 @@ export const azar = l => l[Math.random() * l.length | 0], mezcla = l => { l = [.
 const RAPIDO = param.has('rapido') ? .12 : 1; export const pausa = ms => new Promise(r => setTimeout(r, ms * RAPIDO));
 const ENLINEA = !!window.DEMO; if (ENLINEA) M.sinVideo(); // la versión en línea no puede mostrar YouTube
 const G = window.G = { jug: [], turno: 0, fase: 'carga', largo: 'largo', primero: null, cola: [], rondas: 0 };
-const mundo = window.mundo = new Mundo($('#mundo'), param.has('liviano') || /Android|iPhone/.test(navigator.userAgent));
+const ritmo = new Ritmo({ ...(param.has('liviano') && { forzado: 1 }), ...(/^[0-4]$/.test(param.get('calidad') || '') && { forzado: +param.get('calidad') }) }), mundo = window.mundo = new Mundo($('#mundo'), ritmo);
 const yo = id => G.jug.find(j => j.id === id), rivales = J => G.jug.filter(j => j !== J && j.vivo);
 
 // ================= comunicación con celulares =================
@@ -89,9 +90,10 @@ export async function golpe(t, sub = '', ms = 1700) { const a = $('#anuncio'); a
 // Fotograma Miope: cuánto se desenfoca (en % del ancho del video, al empezar y al final) y cuánto se aclara, según la luz de la escena
 const MIOPIA = { clara: [1.15, .95, 1], media: [1, .8, 1.1], oscura: [1, .85, 1.75] };
 export function miopia(luz) { const { clara, media, oscura } = MIOPIA; if (luz == null) return media; const m = (a, b, k) => a.map((x, i) => x + (b[i] - x) * Math.max(0, Math.min(1, k))); return luz < 100 ? m(media, oscura, (100 - luz) / 60) : m(media, clara, (luz - 100) / 50); }
+ const encuadra = () => { const t = $('#tela'); if (!document.documentElement.classList.contains('sinaspecto') || $('#cine').hidden) return; t.style.width = Math.min(t.parentNode.clientWidth * .94, t.clientHeight * 16 / 9) + 'px'; }; addEventListener('resize', encuadra); // navegadores sin proporciones fijas
  let ct; export const cine = {
-  async abre(tipo, sub) { const t = TIPOS[tipo]; const ic = $('#cineIco'), x = ic.getContext('2d'); x.clearRect(0, 0, 200, 200); icono(x, tipo, 100, 100, 190); $('#cineTit').textContent = t.n; this.sub(sub); this.pon(''); this.video(false); $('#butacas').innerHTML = ''; $('#cuenta').style.visibility = 'hidden'; const c = $('#cine'); c.className = ''; c.hidden = false; son('telon'); bajarMusica(true); await pausa(60); c.offsetWidth; c.classList.add('abierto'); await pausa(850); },
-  async cierra() { clearInterval(ct); $('#cine').classList.remove('abierto'); son('telon'); await pausa(880); M.parar(); this.video(false); this.pon(''); $('#cine').hidden = true; bajarMusica(false); },
+  async abre(tipo, sub) { const t = TIPOS[tipo]; const ic = $('#cineIco'), x = ic.getContext('2d'); x.clearRect(0, 0, 200, 200); icono(x, tipo, 100, 100, 190); $('#cineTit').textContent = t.n; this.sub(sub); this.pon(''); this.video(false); $('#butacas').innerHTML = ''; $('#cuenta').style.visibility = 'hidden'; const c = $('#cine'); c.className = ''; c.hidden = false; encuadra(); mundo.tapado = true; son('telon'); bajarMusica(true); await pausa(60); c.offsetWidth; c.classList.add('abierto'); await pausa(850); },
+  async cierra() { clearInterval(ct); $('#cine').classList.remove('abierto'); son('telon'); await pausa(880); M.parar(); this.video(false); this.pon(''); $('#cine').hidden = true; mundo.tapado = false; bajarMusica(false); },
   sub(s) { $('#cineSub').textContent = s; }, pon(h, fondo) { const c = $('#contenido'); c.innerHTML = h; c.classList.toggle('lleno', !!fondo); if (fondo) c.style.setProperty('--fondo', fondo === true ? '#fff6e3' : fondo); },
   video(v, { entero = true, miope = false, luz } = {}) { const e = $('#video'); this.vista?.cancel(); this.vista = null; e.classList.toggle('miope', miope); $('#niebla').hidden = !miope; if (miope) { const [a, , c] = miopia(luz); this.enfoca(a, a, 0, c); }; e.classList.toggle('entero', entero); e.classList.toggle('ve', !!v); },
   // Desenfoque en % del ancho del video (se ve igual en cualquier tele): nunca pasa por un cuadro nítido, así no se llega a leer el título
@@ -99,7 +101,7 @@ export function miopia(luz) { const { clara, media, oscura } = MIOPIA; if (luz =
   enfoca(de, a, seg, brillo = 1) { this.vista?.cancel(); const w = $('#tela').clientWidth / 100, f = b => `blur(${(b * w).toFixed(2)}px) brightness(${brillo.toFixed(2)}) contrast(${(1 + (brillo - 1) * .2).toFixed(2)}) saturate(1.25)`; this.vista = $('#video').animate([{ filter: f(de) }, { filter: f(a) }], { duration: seg * 1000, fill: 'both', easing: 'linear' }); },
   async prepara() { return M.hayVideo && M.prepararVideo($('#video')); },
   cuenta(seg) { clearInterval(ct); const e = $('#cuenta'); if (!seg) { e.style.visibility = 'hidden'; return; } e.style.visibility = 'visible'; const f = ahora() + seg * 1000; const p = () => { const r = Math.max(0, (f - ahora()) / 1000); e.querySelector('b').textContent = Math.ceil(r); const G2 = $('#granCuenta'); if (G2) G2.textContent = Math.ceil(r); $('#cuentaA').style.strokeDashoffset = 100 - r / seg * 100; e.classList.toggle('apuro', r < 6 && r > 0); if (r <= 0) clearInterval(ct); }; p(); let ult = 99; ct = setInterval(() => { p(); const r = Math.ceil((f - ahora()) / 1000); if (r < ult && r <= 5 && r > 0) son('tic'); ult = r; }, 200); },
-  butacas(l) { $('#butacas').innerHTML = l.map(j => `<div class="but" data-b="${esc(j.id)}" style="--col:${tinteDe(j)}">${cara(j)}<i></i></div>`).join(''); },
+  butacas(l) { requestAnimationFrame(encuadra); $('#butacas').classList.toggle('llena', l.length > 9); $('#butacas').innerHTML = l.map(j => `<div class="but" data-b="${esc(j.id)}" style="--col:${tinteDe(j)}">${cara(j)}<i></i></div>`).join(''); },
   marca(j, c, s = '') { const b = [...document.querySelectorAll('.but')].find(x => x.dataset.b === j.id); if (b) { b.className = 'but on ' + (c || ''); b.querySelector('i').textContent = s; } son('voto'); },
 };
 
@@ -169,7 +171,7 @@ async function empezar(sigue) {
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
   await golpe('¡ACCIÓN!', 'El primero que cae justo en el centro se queda con el Pop de Oro', 2400);
   while (true) {
-    const j = G.jug[G.turno]; guardar(); if (j.vivo || j.bot || G.jug.every(x => !x.vivo)) { try { await turno(j); } catch (e) { console.error(e); $('#cine').hidden = true; $('#anuncio').hidden = true; if (window.ALFALLAR) window.ALFALLAR(e); } } else { locutor(`${j.nombre} salió de la sala: salteamos su turno.`); await pausa(1600); }
+    const j = G.jug[G.turno]; guardar(); if (j.vivo || j.bot || G.jug.every(x => !x.vivo)) { try { await turno(j); } catch (e) { console.error(e); $('#cine').hidden = true; mundo.tapado = false; $('#anuncio').hidden = true; if (window.ALFALLAR) window.ALFALLAR(e); } } else { locutor(`${j.nombre} salió de la sala: salteamos su turno.`); await pausa(1600); }
     mundo.activa = null; const f = cedula(j); if (f) f.estado = 'quieto'; await pendientes(); const g = G.jug.find(gano); if (g) return final(g);
     todosEsperan(''); G.turno++; if (G.turno >= G.jug.length) { G.turno = 0; G.rondas++; } await pausa(350);
   }
@@ -235,6 +237,14 @@ de.onclick = e => { if (e.target === de) return de.close(); const b = e.target.c
   editor(av); const f = d.cat ? `[data-cat="${d.cat}"]` : d.que ? `[data-que="${d.que}"]` : d.max ? `[data-max="${d.max}"]` : '[data-x]'; de.querySelector(f)?.focus({ preventScroll: true }); };
 try { ajusta(JSON.parse(localStorage.getItem(GUARDA)) || {}); } catch {} // la sala nueva arranca como quedó la última vez en esta pantalla
 $('#editar').onclick = () => { editor(); de.showModal(); de.scrollTop = 0; };
+// ---- Calidad de imagen: se ajusta sola; acá se ve qué detectó y se puede fijar a mano
+const dg = $('#grafica'), verGrafica = () => {
+  const E = ritmo.eq, tipo = { tele: 'una tele', compu: 'una computadora', celular: 'un celular', tableta: 'una tableta', consola: 'una consola' }[E.tipo], m = ritmo.manual, o = [[null, 'Automática'], [1, NIVELES[1]], [2, NIVELES[2]], [3, NIVELES[3]], [4, NIVELES[4]]];
+  dg.innerHTML = `<header><h2>Calidad de imagen</h2><button class="boton v" data-x>Listo</button></header><p>Esto es <b>${tipo}${E.marca ? ' ' + esc(E.marca) : ''}</b>. <span id="gMide"></span></p><div class="seg" role="radiogroup" aria-label="Calidad">${o.map(([v, n]) => `<button role="radio" data-n="${v}" aria-checked="${m === v}" class="${m === v ? 'on' : ''}">${n}</button>`).join('')}</div><p class="nota">${m === null ? 'En automática, el juego mide cómo viene y busca la mejor imagen que no se tranque.' : 'Es el máximo que va a usar. Si el equipo no llega, baja solo la resolución para que no se tranque.'}</p>`;
+  const mide = () => { const e = $('#gMide'); if (!dg.open || !e) return clearInterval(t); const c = $('#mundo'); e.textContent = `Va en calidad ${NIVELES[ritmo.nivel].toLowerCase()}, a ${ritmo.fps ? Math.round(Math.min(ritmo.fps, ritmo.medio ? 30 : ritmo.hz)) + ' cuadros por segundo' : 'una velocidad que está midiendo'} y ${c.width} × ${c.height}.`; }, t = setInterval(mide, 600); if (!dg.open) dg.showModal(); mide();
+};
+dg.onclick = e => { const b = e.target.closest('button'); if (e.target === dg || b && 'x' in b.dataset) return dg.close(); if (b?.dataset.n) { ritmo.elige(b.dataset.n === 'null' ? null : +b.dataset.n); verGrafica(); } };
+$('#bCal').innerHTML = svg('<path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/>'); $('#bCal').onclick = async () => { if (await cargar()) verGrafica(); };
 $('#crear').onclick = () => abrirSala(false); $('#probar').onclick = () => abrirSala(true);
 // ---- modo desarrollador: la clave la revisa el servidor
 const dc = $('#clave'), pideClave = () => { dc.className = 'carton'; dc.innerHTML = '<form method="dialog"><h2>Desarrollador</h2><p>Entrada solo para los que hicimos el juego.</p><input type="password" id="laClave" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="Contraseña" aria-label="Contraseña"><p id="avisoClave" role="status"></p><div class="bots"><button class="boton v" type="submit">Entrar</button><button class="boton c" type="button" data-d="no">Volver al menú</button></div></form>';

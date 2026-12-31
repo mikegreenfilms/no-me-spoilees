@@ -64,7 +64,7 @@
 #editor .quita{border:0;background:none;font-weight:800;text-decoration:underline;text-underline-offset:4px;min-height:44px;cursor:pointer;padding:0}#editor .saldo{margin-top:1.1em;font-size:1.15em}#editor .faltan{margin-top:.3em;font-weight:600}
 #queSale:empty{display:none}#lobby .ops small{max-width:44em;text-align:right}
 #tira.muchos{gap:.22rem;font-size:.72em}#tira.muchos .jug img{width:clamp(28px,4.1vh,48px)}#tira.muchos .jug.on{transform:scale(1.12)}
-#butacas:has(.but:nth-child(10)){gap:.5vw}#butacas:has(.but:nth-child(10)) .but{width:clamp(36px,4.2vw,84px)}
+#butacas.llena{gap:.5vw}#butacas.llena .but{width:clamp(36px,4.2vw,84px)}
 
 .menu #muneco{color:var(--crema);text-align:center}@media(max-width:760px){.menu #muneco{font-size:1.08em}}
 
@@ -78,3 +78,4 @@
 .lavado{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.6vw;align-items:center;width:min(100%,58vw,104vh)}.ropa{position:relative;height:min(25vw,45vh);background:#fff;border:var(--b) solid var(--tinta);border-radius:.6em;box-shadow:0 .25em 0 var(--tinta);overflow:hidden}.ropa canvas{position:absolute;inset:3%;width:94%;height:94%;object-fit:contain}.ropa .vivo{clip-path:circle(0 at 50% 55%)}.ropa.lista .vivo{clip-path:circle(80% at 50% 55%);transition:clip-path 1.3s cubic-bezier(.3,.7,.3,1)}
 .tintes{display:grid;grid-template-columns:1fr 1fr;gap:1vw}.tintes>div{position:relative;height:min(11.5vw,21vh);display:grid;place-items:end center;border:var(--b) solid var(--tinta);border-radius:.6em;background:var(--t);box-shadow:0 .25em 0 var(--tinta);transition:opacity .4s,transform .4s}.tintes b{font:400 .8em 'Bowlby One';color:var(--tinta);background:var(--crema);width:100%;padding:.25em .2em;text-align:center;border-top:var(--b) solid var(--tinta);border-radius:0 0 .5em .5em}.tintes i{position:absolute;left:.3em;top:.3em;width:1.7em;height:1.7em;display:grid;place-content:center;border-radius:50%;background:var(--crema);border:var(--b) solid var(--tinta);font:400 .8em 'Bowlby One'}.tintes .mal{opacity:.3}.tintes .ok{transform:scale(1.05)}
 .consim .lavado{width:min(100%,50vw,96vh);gap:1.2vw}.consim .ropa{height:min(21vw,43vh)}.consim .tintes>div{height:min(9.7vw,20vh)}
+#grafica{margin:auto;padding:clamp(18px,2vw,34px);width:min(46em,94vw);max-width:none}#grafica::backdrop{background:#14123ad9}#grafica header{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-bottom:.7em}#grafica h2{font-size:clamp(24px,2.4vw,46px)}#grafica .seg{flex-wrap:wrap;margin:1em 0 .8em}#grafica .nota{font-size:.88em}

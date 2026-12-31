@@ -30,7 +30,7 @@ function elige(tipo) {
   return H.find(j => j.id === quien) || H[ult = (ult + 1) % H.length];
 }
 function empieza(n) { DEV.ocupado = n; DEV.salio = null; DEV.corto = false; panel.hidden = true; barra.hidden = false; barra.innerHTML = `<b>Prueba: ${esc(n)}</b><button class="boton r" id="cortar">Cortar y volver</button>`; $('#cortar').onclick = corta; }
-function termina() { apura(1); mundo.prisa = 1; if (DEV.corto) silenciar(silencio); document.body.classList.remove('cortando'); G.quieta = G.sinPausa = false; G.cola.length = 0; media.parar(); cine.cuenta(0); $('#cine').hidden = $('#anuncio').hidden = true; mundo.guardarDados(); mundo.mirar('general'); DEV.ocupado = null; barra.hidden = true; descansa(); arma(); panel.hidden = false; }
+function termina() { apura(1); mundo.prisa = 1; if (DEV.corto) silenciar(silencio); document.body.classList.remove('cortando'); G.quieta = G.sinPausa = false; G.cola.length = 0; media.parar(); cine.cuenta(0); $('#cine').hidden = $('#anuncio').hidden = true; mundo.tapado = false; mundo.guardarDados(); mundo.mirar('general'); DEV.ocupado = null; barra.hidden = true; descansa(); arma(); panel.hidden = false; }
 function corta() { // adelanta el reloj: el modo termina solo en un instante, sin dejar celulares colgados
   if (!DEV.ocupado || DEV.corto) return; if (G.pausada) seguir(); DEV.corto = true; silencio = $('#bSon').classList.contains('no'); silenciar(true); document.body.classList.add('cortando'); barra.innerHTML = '<b>Cortando…</b>'; mundo.prisa = 12; apura(80); G.jug.forEach(cancelar);
 }

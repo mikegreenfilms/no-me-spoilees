@@ -1,6 +1,7 @@
 // Taller de personajes: se arma la ficha, se guarda en este dispositivo y aparece para elegirla al entrar a jugar.
+import './viejo.js';
 import { THREE, Elenco, Reloj, Fotos, glb, ambiente, tarima, luzDeTarima, amort, FICHAS } from './base3d.js';
-import { ACCESORIOS, CLASES, PALETA, TOPE, deFabrica, colorBase, colorInicial, colorDe, guardados, guarda } from './munecos.js'; import { son, activarSonido } from './sonido.js';
+import { ACCESORIOS, CLASES, PALETA, TOPE, deFabrica, colorBase, colorInicial, colorDe, guardados, guarda } from './munecos.js'; import { son, activarSonido } from './sonido.js'; import { Ritmo, FICHA, bucle } from './rendimiento.js';
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), sala = /^[A-Za-z]{4}$/.test(q.get('sala') || '') ? q.get('sala').toUpperCase() : '', JUGANDO = !!sala || q.has('local'), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const azar = l => l[Math.random() * l.length | 0], mem = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 let L = null, solapa = 'ficha', nombre = '', fotos, tw; addEventListener('pointerdown', () => activarSonido(), { once: true });
@@ -9,12 +10,12 @@ const sale = id => { if (id) mem('nms-ficha', 'm:' + id); location.href = sala ?
 
 class Taller extends Reloj {
   async cargar() {
-    const cv = $('#c3d'), r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true; const e = this.e = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const env = e.environment = await ambiente(r);
-    e.add(luzDeTarima(2048)); e.add(new THREE.HemisphereLight('#fff', '#ff8fcb', .9));
-    this.el = new Elenco(await glb('fichas.glb'), { trama: 5 * r.getPixelRatio() }); fotos = new Fotos(r, this.el, env, 200); this.plato = new THREE.Group(); this.plato.add(tarima()); e.add(this.plato); this.giro = this.va = 0;
-    const med = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setSize(w, h, false); const a = w / h; this.cam.aspect = a; const d = a < .8 ? 8.6 / Math.max(.5, a) * .8 : 7.3; this.cam.position.set(0, 1.9, d); this.cam.lookAt(0, .92, 0); this.cam.updateProjectionMatrix(); }; new ResizeObserver(med).observe(cv); med();
+    const cv = $('#c3d'), ritmo = new Ritmo({ tabla: FICHA, clave: 'ficha' }), Q = ritmo.q, r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: Q.aa > 0, alpha: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; const e = this.e = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const env = e.environment = await ambiente(r);
+    const sol = luzDeTarima(Q.sombra); e.add(sol); e.add(new THREE.HemisphereLight('#fff', '#ff8fcb', .9));
+    this.el = new Elenco(await glb(Q.liviano ? 'fichas-l.glb' : 'fichas.glb')); fotos = new Fotos(r, this.el, env, 200); this.plato = new THREE.Group(); this.plato.add(tarima()); e.add(this.plato); this.giro = this.va = 0;
+    const med = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; r.setPixelRatio(ritmo.razon(w, h)); this.el.trama.value = 5 * r.getPixelRatio(); r.setSize(w, h, false); const a = w / h; this.cam.aspect = a; const d = a < .8 ? 8.6 / Math.max(.5, a) * .8 : 7.3; this.cam.position.set(0, 1.9, d); this.cam.lookAt(0, .92, 0); this.cam.updateProjectionMatrix(); }; new ResizeObserver(med).observe(cv); med();
     let px = null; const es = $('#escena'); es.onpointerdown = ev => { if (ev.target.closest('button')) return; px = ev.clientX; this.mano = 0; es.setPointerCapture(ev.pointerId); }; es.onpointermove = ev => { if (px === null) return; this.va += (ev.clientX - px) * .012; this.mano += Math.abs(ev.clientX - px); px = ev.clientX; }; es.onpointerup = es.onpointercancel = () => { if (px !== null && this.mano < 6 && this.f) { this.f.vy = -8; snd('pop'); } px = null; };
-    let a = performance.now(); r.setAnimationLoop(() => { const h = performance.now(), dt = Math.min(.05, (h - a) / 1000); a = h; this.paso(dt); this.f?.paso(this.t, dt); this.giro = amort(this.giro, this.va, 9, dt); this.plato.rotation.y = this.giro; r.render(e, this.cam); });
+    ritmo.aplica = () => { sol.castShadow = ritmo.q.sombra > 0; med(); }; bucle(r, ritmo, d => { const n = Math.max(1, Math.ceil(d / .034)), dt = d / n; for (let i = 0; i < n; i++) { this.paso(dt); this.f?.paso(this.t, dt); this.giro = amort(this.giro, this.va, 9, dt); } this.plato.rotation.y = this.giro; r.render(e, this.cam); });
   }
   viste(look, salta) { if (!this.el) return; const vieja = this.f; this.f = this.el.crear(look); if (vieja) { this.plato.remove(vieja.raiz); this.f.fase = vieja.fase; } if (salta) this.f.vy = -7; this.plato.add(this.f.raiz); document.body.style.setProperty('--col', colorDe(look, FICHAS[look.f].col)); }
   mira(v) { this.va = Math.round(this.va / 6.2832) * 6.2832 + v; }

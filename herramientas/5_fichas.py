@@ -183,12 +183,21 @@ def compacta(ruta): # normales en 8 bits, color en 16 y oclusión en 8: menos de
             p['indices']=mete(I.astype('<u2' if c<65535 else '<u4'),5123 if c<65535 else 5125,'SCALAR',target=34963,count=len(I))
     while len(out)%4: out.append(0)
     j['accessors']=acs; j['bufferViews']=views; j['buffers']=[{'byteLength':len(out)}]; j['extensionsUsed']=j['extensionsRequired']=['KHR_mesh_quantization']; s=json.dumps(j,separators=(',',':')).encode(); s+=b' '*(-len(s)%4)
-    open(ruta,'wb').write(struct.pack('<III',0x46546C67,2,28+len(s)+len(out))+struct.pack('<II',len(s),0x4E4F534A)+s+struct.pack('<II',len(out),0x004E4942)+bytes(out)); print('fichas.glb',28+len(s)+len(out))
+    open(ruta,'wb').write(struct.pack('<III',0x46546C67,2,28+len(s)+len(out))+struct.pack('<II',len(s),0x4E4F534A)+s+struct.pack('<II',len(out),0x004E4942)+bytes(out)); print(os.path.basename(ruta),28+len(s)+len(out))
 if __name__=='__main__':
     L=modelar()
     for r in L: oclusion(r); print(r.name,sum(len(o.data.polygons) for o in r.children_recursive),flush=True)
-    bpy.ops.object.select_all(action='DESELECT')
+    def sale(nombre):
+        bpy.ops.object.select_all(action='DESELECT')
+        for r in L:
+            r.select_set(True)
+            for h in r.children_recursive: h.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=B.SAL+nombre,export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_active_vertex_color_when_no_material=True,export_animations=False,export_attributes=True,export_texcoords=False); compacta(B.SAL+nombre)
+    sale('fichas.glb')
+    # versión liviana para teles y celulares flojos: misma silueta con cerca de un tercio de los triángulos
     for r in L:
-        r.select_set(True)
-        for h in r.children_recursive: h.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=B.SAL+'fichas.glb',export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_active_vertex_color_when_no_material=True,export_animations=False,export_attributes=True,export_texcoords=False); compacta(B.SAL+'fichas.glb')
+        for o in r.children_recursive:
+            n=len(o.data.polygons)
+            if n<200: continue
+            m=o.modifiers.new('d','DECIMATE'); m.ratio=max(.22,min(.6,(260 if '_ojo' in o.name else 1500)/n)) if '_boca' not in o.name else .6
+    sale('fichas-l.glb')

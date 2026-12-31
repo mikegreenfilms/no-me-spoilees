@@ -1,7 +1,10 @@
 // ¡No me spoilees! — servidor: archivos, salas con código y grabaciones. No guarda nada en disco.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import os from 'os'; import crypto from 'crypto'; import zlib from 'zlib';
 import { fileURLToPath } from 'url'; import { WebSocketServer } from 'ws'; import QR from 'qrcode';
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
+import { huella } from './compilar.js';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), DIR = path.join(AQUI, 'public'), LISTO = path.join(AQUI, '.listo');
+const SELLO = (() => { try { const h = fs.readFileSync(path.join(LISTO, 'huella'), 'utf8'); return !process.env.SINCOMPILAR && h === huella() ? h : ''; } catch { return ''; } })(); // versión compilada (compilar.js); si falta o quedó vieja, van los archivos originales
+if (!SELLO && !process.env.SINCOMPILAR) console.log('  Aviso: falta compilar (npm run compilar). El juego anda igual, pero carga más lento y no abre en navegadores viejos.');
 const PUERTO = process.env.PORT || 3000;
 const MIME = { html:'text/html; charset=utf-8', js:'text/javascript', css:'text/css', json:'application/json', glb:'model/gltf-binary', webp:'image/webp', hdr:'application/octet-stream', woff2:'font/woff2', svg:'image/svg+xml', png:'image/png' };
 const salas = new Map(), audios = new Map(), cacheMusica = new Map(), comprimidos = new Map(), cerradas = new Map(), fallos = { n: 0, hasta: 0 }, cuadros = new Map(); // cerradas: códigos que ya terminaron y no se reusan
@@ -51,16 +54,17 @@ const srv = http.createServer(async (q, r) => {
     }
     let f = decodeURIComponent(u.pathname); if (f === '/') f = '/index.html'; if (/^\/[A-Za-z]{4}$/.test(f)) { r.writeHead(302, { location: '/cel.html?sala=' + f.slice(1).toUpperCase() }); return r.end(); }
     const abs = path.normalize(path.join(DIR, f)); if (!abs.startsWith(DIR + path.sep)) return json(r, {}, 403);
-    fs.stat(abs, (e, st) => {
-      if (e || !st.isFile()) return json(r, { error: 'no existe' }, 404);
-      const cab = { 'cache-control': /vendor|assets|fuentes/.test(f) ? 'public, max-age=86400' : 'no-cache', 'referrer-policy': 'strict-origin-when-cross-origin' };
-      if (/\.(js|json|glb|css)$/.test(abs) && /gzip/.test(q.headers['accept-encoding'] || '')) { // comprimido y recordado
-        const k = abs + st.mtimeMs; if (!comprimidos.has(k)) comprimidos.set(k, zlib.gzipSync(fs.readFileSync(abs))); const b = comprimidos.get(k);
-        r.writeHead(200, { ...cab, 'content-type': MIME[path.extname(abs).slice(1)], 'content-encoding': 'gzip', 'content-length': b.length }); return r.end(b);
-      }
-      r.writeHead(200, { 'content-type': MIME[path.extname(abs).slice(1)] || 'application/octet-stream', 'content-length': st.size, ...cab });
-      fs.createReadStream(abs).pipe(r);
-    });
+    const rel = path.relative(DIR, abs).split(path.sep).join('/'), ext = path.extname(abs).slice(1), acepta = q.headers['accept-encoding'] || '', enc = /\bbr\b/.test(acepta) ? 'br' : /gzip/.test(acepta) ? 'gz' : '';
+    const prueba = SELLO ? [...(enc ? [[path.join(LISTO, rel + '.' + enc), enc]] : []), [path.join(LISTO, rel), ''], [abs, '']] : [[abs, '']];
+    for (const [arch, c] of prueba) {
+      const st = await fs.promises.stat(arch).catch(() => null); if (!st?.isFile()) continue;
+      const fija = /^js\/p-/.test(rel) || /^assets\//.test(rel) && u.searchParams.has('v'), marca = `"${(arch.startsWith(LISTO) ? SELLO : Math.round(st.mtimeMs)).toString(36)}-${st.size.toString(36)}"`;
+      const cab = { 'cache-control': fija ? 'public, max-age=31536000, immutable' : /vendor|assets|fuentes/.test(f) ? 'public, max-age=86400' : 'no-cache', etag: marca, vary: 'accept-encoding', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-type': MIME[ext] || 'application/octet-stream' };
+      if ((q.headers['if-none-match'] || '').replace(/^W\//, '') === marca) { r.writeHead(304, cab); return r.end(); }
+      if (!c && !arch.startsWith(LISTO) && enc && /^(js|json|glb|css)$/.test(ext)) { const k = arch + st.mtimeMs; if (!comprimidos.has(k)) comprimidos.set(k, zlib.gzipSync(fs.readFileSync(arch))); const b = comprimidos.get(k); r.writeHead(200, { ...cab, 'content-encoding': 'gzip', 'content-length': b.length }); return r.end(b); }
+      r.writeHead(200, { ...cab, ...(c && { 'content-encoding': c === 'br' ? 'br' : 'gzip' }), 'content-length': st.size }); return fs.createReadStream(arch).pipe(r);
+    }
+    return json(r, { error: 'no existe' }, 404);
   } catch (e) { if (!r.headersSent) json(r, { error: 'servidor' }, 502); }
 });
 
