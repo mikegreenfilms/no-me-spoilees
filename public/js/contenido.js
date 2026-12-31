@@ -138,10 +138,10 @@ export const PELIS = [
 ];
 // Tráilers doblados al español latino. El juego usa estos primero; si alguno se borra o se bloquea, vuelve al `yt` de la peli.
 const LATINO = {
-  'Matrix': 'nxlkd0Asr_Y', 'Titanic': 'tbj0r6EHbLQ', 'Batman: El caballero de la noche': '81be0WlT2BU', 'Interestelar': 'LYS2O1nl9iM', 'Volver al futuro': 'azk_NQS2X9M', 'Toy Story': 'dcBfQyx-_08',
-  'Gladiador': 'nx9c0SeGy3k', 'Harry Potter y la piedra filosofal': 'tXRXEqd5AhQ', 'Avengers: Endgame': 'u7QErIFCc7k', 'Frozen': 'XW6sBY4zMy0', 'Shrek': 'TMIsxOsuwNA', 'Buscando a Nemo': 'TJ1oKY0T2o8',
-  'Deadpool': '0JnRdfiUMa8', 'John Wick': 'gtlg3P2lrts', 'El padrino': 'pA3_JYkhqDM', 'Barbie': 'zh4KhVSMwtQ', 'Oppenheimer': 'gMPEbJQun68', 'Duna': 'ndStFxq8zfU', 'Coco': 'dFy0wYW3LBo',
-  'Ratatouille': 'WjjX4pIqXgU', 'Up: Una aventura de altura': 'wJwcASR_TR0', 'Los increíbles': '87xXNb1Qrtg', 'Spider-Man: Un nuevo universo': '11X12iudxPM', 'Piratas del Caribe: La maldición del Perla Negra': 'BhrQ_zI4wIw',
+  'Titanic': 'tbj0r6EHbLQ', 'Batman: El caballero de la noche': '81be0WlT2BU', 'Interestelar': 'LYS2O1nl9iM', 
+  'Gladiador': 'nx9c0SeGy3k', 'Avengers: Endgame': 'u7QErIFCc7k', 'Frozen': 'XW6sBY4zMy0', 'Shrek': 'TMIsxOsuwNA', 'Buscando a Nemo': 'TJ1oKY0T2o8',
+  'Deadpool': '0JnRdfiUMa8', 'John Wick': 'gtlg3P2lrts', 'Barbie': 'zh4KhVSMwtQ', 'Oppenheimer': 'gMPEbJQun68', 'Duna': 'ndStFxq8zfU', 'Coco': 'dFy0wYW3LBo',
+  'Up: Una aventura de altura': 'wJwcASR_TR0', 'Los increíbles': '87xXNb1Qrtg', 'Spider-Man: Un nuevo universo': '11X12iudxPM', 'Piratas del Caribe: La maldición del Perla Negra': 'BhrQ_zI4wIw',
   'Stranger Things': '8XFCGvzbJS0', 'El juego del calamar': 'vcTETLBysgg', 'Merlina': '7aO2PMqnF5c', 'The Boys': '_OWHu4kvJ8Y', 'Cobra Kai': 'FtlwDTqkZbA', 'The Mandalorian': 'fWwBaMqlkOM',
   'The Last of Us': 't6bsfA2gb-0', 'The Witcher': 'OK9PTSn5HUQ', 'Arcane': 'SzlSL_Gyfbc',
 };
