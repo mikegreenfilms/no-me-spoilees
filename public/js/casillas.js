@@ -15,6 +15,7 @@ export const TIPOS = {
   contala:  { n:'Contala como Puedas', g:'desafio', col:C.menta, d:'Otro jugador te cuenta una peli sin decir las palabras prohibidas. Vos adivinás.', c:'Otro jugador te describe una peli sin decir el título ni 5 palabras prohibidas. Tenés 1 minuto para adivinarla en voz alta. Si sale, avanzás 2 y quien te la contó avanza 1. Si no, retroceden 1 los dos.' },
   infiltrado:{ n:'Encuentra al Infiltrado', g:'desafio', col:C.mostaza, d:'Tres actuaron en esa peli. Uno se coló en la foto. ¿Quién?', c:'Sale una peli o serie y las fotos de cuatro actores. Tres trabajaron ahí y uno no: marcá al infiltrado en tu celular. Tenés una sola chance.' },
   quien:    { n:'¿Quién lo Dijo?', g:'desafio', col:C.chicle, d:'Una frase y cuatro escenas parecidas. ¿En cuál la dicen?', c:'Sale una frase famosa y cuatro escenas parecidas de pelis distintas. Elegí en cuál se dice. Después se ve el clip para comprobarlo.' },
+  barras:   { n:'Código de Barras con Peluca', g:'desafio', col:C.azul, d:'Arriba el pelo, abajo los zapatos. ¿Quién es?', c:'Cada columna de colores es un personaje, de la cabeza a los pies: arriba el pelo, en el medio la ropa, abajo los zapatos. Escribí quién es o de qué peli o serie sale. Tenés 3 intentos.' },
   duelo:    { n:'Piña por la Última Butaca', g:'desafio', col:'#5a34d6', d:'Elegís rival. Cuando se cierra la claqueta, gana el primero que toca.', c:'Elegís a un rival. Cuando se cierra la claqueta, gana el primero que toca el celular. Si te adelantás, perdés.' },
   orden:    { n:'Cronología de Videoclub', g:'desafio', col:C.chicle, d:'Ordená cuatro pelis de la más vieja a la más nueva.', c:'Te tocan cuatro pelis. Ordenalas de la más vieja a la más nueva.' },
   spoiler:  { n:'Te Spoilearon el Final', g:'castigo', col:'#5a34d6', d:'Tirá el dado: retrocedés lo que salga.', c:'Tirás el dado y retrocedés lo que salga.' },
@@ -31,7 +32,7 @@ export const TIPOS = {
 };
 export const TABLERO = ['salida',
   'foto','infiltrado','emoji','musica','pop','contala','spoiler','cinco','doblaje','traductor','duelo','alfombra',
-  'foley','tanda','quien','mimica','orden','infiltrado','prenda','oreja','doble','tia','doblaje','sombrero',
+  'foley','tanda','quien','mimica','orden','barras','prenda','oreja','doble','tia','doblaje','sombrero',
   'contala','emoji','colado','foley','foto','reboot','quien','traductor','riesgo','oreja','critico','mimica',
-  'infiltrado','duelo','quien','contala','pop','cinco','tia','tanda','orden','riesgo','musica','spoiler'];
+  'infiltrado','duelo','quien','barras','pop','cinco','tia','tanda','orden','riesgo','musica','spoiler'];
 export const META = TABLERO.length; // el centro

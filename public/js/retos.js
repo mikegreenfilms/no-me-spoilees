@@ -3,7 +3,7 @@ import { G, cine, pedir, espera, todosEsperan, cancelar, aviso, rivales, azar, m
 import { pon as setTimeout, saca as clearTimeout, ahora } from './tiempo.js';
 import * as M from './media.js'; import { son } from './sonido.js'; import { iconoCanvas } from './iconos.js';
 import { ELENCOS, DICHOS, PARECIDAS, fotos, autores, cuadro, precarga } from './elencos.js';
-import { PELIS, FOLEY, TRADUCTOR, PROHIBIDAS, acierta } from './contenido.js'; import { filtra, escenas, cinco, contables, claseDe } from './categorias.js';
+import { BARRAS, TINTA, preguntas } from './barras.js'; import { PELIS, FOLEY, TRADUCTOR, PROHIBIDAS, acierta } from './contenido.js'; import { filtra, escenas, cinco, contables, claseDe } from './categorias.js';
 const usadas = {}, vistas = {}; // no repite hasta agotar el mazo, y prefiere títulos que todavía no salieron en ninguna casilla
 const titulo = x => x.t ?? x.k ?? x[0], menos = l => { const v = x => vistas[titulo(x)] || 0, m = Math.min(...l.map(v)); return l.filter(x => v(x) === m); };
 function saca(k, lista) { const u = usadas[k] ||= new Set(); let l = lista.filter(x => !u.has(titulo(x))); if (!l.length) { u.clear(); l = lista; } const x = azar(menos(l)); u.add(titulo(x)); vistas[titulo(x)] = (vistas[titulo(x)] || 0) + 1; return x; }
@@ -13,11 +13,11 @@ export const sinVideoCambio = (t, bot) => { const c = BOT.cambio[t] || t; return
 const n = j => esc(j.nombre);
 
 // Todos escriben a la vez. El de turno tiene 3 intentos; si falla, cobra el primer rival que acertó.
-async function adivinar(j, p, seg, { titulo = '¿Qué peli o serie es?', alFinal } = {}) {
+async function adivinar(j, p, seg, { titulo = '¿Qué peli o serie es?', alFinal, mas } = {}) { // mas: datos extra para el celular
   let robo = null, vidas = 3; cine.butacas([j, ...rivales(j)]); cine.cuenta(seg);
   const bot = pr => () => { const ok = Math.random() < pr; return { v: ok, ms: 6000 + Math.random() * (seg * 500) }; };
-  const deRival = rivales(j).map(r => pedir(r, { v: 'escribir', titulo, nota: `Si ${j.nombre} falla y vos acertás primero, le robás la escena.` }, { seg, valida: v => acierta(v, p) ? true : { sigue: true }, bot: bot(.3) }).then(v => { if (v === true) { robo ||= r; cine.marca(r, '', '✓'); espera(r, '¡La sabés! Ahora poné cara de póker.'); } }));
-  const ok = await pedir(j, { v: 'escribir', titulo, vidas, mio: true, paso: true }, { seg, valida: v => v === null ? false : acierta(v, p) ? true : --vidas > 0 ? { sigue: true, vidas } : false, bot: bot(.55) });
+  const deRival = rivales(j).map(r => pedir(r, { v: 'escribir', titulo, ...mas, nota: `Si ${j.nombre} falla y vos acertás primero, le robás la escena.` }, { seg, valida: v => acierta(v, p) ? true : { sigue: true }, bot: bot(.3) }).then(v => { if (v === true) { robo ||= r; cine.marca(r, '', '✓'); espera(r, '¡La sabés! Ahora poné cara de póker.'); } }));
+  const ok = await pedir(j, { v: 'escribir', titulo, ...mas, vidas, mio: true, paso: true }, { seg, valida: v => v === null ? false : acierta(v, p) ? true : --vidas > 0 ? { sigue: true, vidas } : false, bot: bot(.55) });
   rivales(j).forEach(cancelar); await Promise.all(deRival); cine.cuenta(0); cine.marca(j, ok === true ? 'ok' : 'mal', ok === true ? '✓' : '✗'); alFinal?.(); son(ok === true ? 'ding' : 'castigo'); return { ok: ok === true, robo };
 }
 async function revela(p, r, j) {
@@ -43,6 +43,9 @@ async function elegir4(j, vista, c, seg) {
 // Pone el clip con sonido justo antes de la frase. Devuelve cuántos segundos dejarlo, o 0 si ese video no anda
 export async function ponerFrase(k) { if (!await M.poner(k.yt, { desde: 0, mudo: true })) return 0; const D = M.duracion() || 60; if (D <= 36) { M.ir(0); M.sonar(true); return Math.max(4, D - 1); } const a = Math.max(0, Math.min(D - 20, (k.seg ?? k.en * D) - 11)); M.ir(a); M.sonar(true); return Math.min(24, D - a - 1); }
 
+// Un personaje por columna. El alto de cada franja es proporcional; al revelar, cada color dice qué era.
+export const columnas = (l, dice) => { const M = Math.max(...l.map(p => p.al)); return `<div class="colus ${dice ? 'dice' : ''} ${l.length > 3 ? 'varias' : ''}">${l.map((p, i) => { const S = p.b.reduce((s, b) => s + b.k, 0), tot = S; return `<figure style="--i:${i}"><div class="colu" style="--al:${l.length > 1 ? p.al / M : 1};--an:${p.an}">${p.b.map(b => `<i style="flex:${b.k / tot};background:${TINTA[b.c]}">${dice && l.length === 1 ? `<span>${esc(b.q)}</span>` : ''}</i>`).join('')}</div>${dice ? `<figcaption>${esc(p.n)}</figcaption>` : ''}</figure>`; }).join('')}</div>`; };
+
 export const RETOS = {
   async foto(j) {
     await cine.abre('foto', 'Te olvidaste los lentes: guiate por las siluetas, los colores y el movimiento.'); todosEsperan('Limpiando los lentes…'); cine.pon('<div class="g">Rebobinando…</div>', '#ff8fcb');
@@ -57,6 +60,14 @@ export const RETOS = {
     const r = await adivinar(j, p, 32); clearTimeout(t); M.pararAudio(); await revela(p, r, j); await cine.cierra(); return r;
   },
   async tia(j) { const p = saca('tia', filtra(PELIS).filter(q => q.s)); await cine.abre('tia', '«Te cuento la que vi anoche…»'); cine.pon(`<div class="largo">«${esc(p.s)}»</div>`, '#ffd36e'); const r = await adivinar(j, p, 35, { titulo: '¿Cuál vio tu tía?' }); await revela(p, r, j); await cine.cierra(); return r; },
+  async barras(j) {
+    const P = preguntas(filtra(BARRAS)), libres = P.filter(x => !(usadas.barras ||= new Set()).has(x.id)), L = libres.length ? libres : (usadas.barras.clear(), P); if (!L.length) return RETOS.emoji(j);
+    const x = azar(menos(Math.random() < .45 && L.some(q => q.grupo) ? L.filter(q => q.grupo) : L.some(q => !q.grupo) ? L.filter(q => !q.grupo) : L)); usadas.barras.add(x.id); vistas[x.t] = (vistas[x.t] || 0) + 1; const k = claseDe(x.t), peli = PELIS.find(p => p.t === x.t);
+    await cine.abre('barras', x.grupo ? 'Van juntos: ¿de qué peli o serie son?' : 'Arriba el pelo, abajo los zapatos. ¿Quién es?'); cine.pon(columnas(x.q), '#bcd0ff');
+    const pista = setTimeout(() => cine.sub(x.grupo ? `Pista: es una ${k.serie ? 'serie' : 'peli'} que empieza con «${x.t.replace(/^(El|La|Los|Las|The) /, '')[0]}».` : `Pista: sale de una ${k.serie ? 'serie' : 'peli'} y su nombre empieza con «${x.id.replace(/^(El|La|Los|Las|Un|Una) /, '')[0]}».`), 18000);
+    const r = await adivinar(j, { t: x.t, a: [...(peli?.a || []), ...x.q.flatMap(p => [p.n, ...p.alias])] }, 38, { titulo: x.grupo ? '¿De qué peli o serie son?' : '¿Qué personaje es?', mas: { sug: 'personajes' }, alFinal: () => clearTimeout(pista) });
+    todosEsperan(r.ok ? `¡${j.nombre} acertó!` : 'Miren la pantalla'); cine.sub(r.ok ? `¡Correcto, ${j.nombre}!` : r.robo ? `${j.nombre} falló, pero ${r.robo.nombre} la tenía` : 'No era por ahí'); cine.pon(`${columnas(x.q, true)}${!x.grupo && x.id === x.t ? '' : `<div class="titulo4">${esc(x.t)}</div>`}`, r.ok ? '#9be3b8' : '#ffb1a6'); await pausa(5200); await cine.cierra(); return r;
+  },
   async emoji(j) { const p = saca('emoji', filtra(PELIS)); await cine.abre('emoji', 'Traducí los emojis a un título.'); cine.pon(`<div class="em">${p.e}</div>`, '#bcd0ff'); const r = await adivinar(j, p, 35); await revela(p, r, j); await cine.cierra(); return r; },
   async traductor(j) {
     const T = filtra(TRADUCTOR), [es, donde, ok] = saca('trad', T), ops = mezcla([ok, ...mezcla([...new Set(T.map(t => t[2]))].filter(t => t !== ok)).slice(0, 3)]), c = ops.indexOf(ok), seg = 22; let robo = null;

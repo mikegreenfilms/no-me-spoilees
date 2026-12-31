@@ -46,6 +46,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 | El Traductor Borracho | Del título en castellano al original |
 | Contala como Puedas | Otro jugador te cuenta una peli sin decir el título ni 5 palabras prohibidas. Un minuto: si sale, avanzás 2 y quien contó avanza 1; si no, retroceden 1 los dos |
 | Piña por la Última Butaca | Duelo de reflejos contra quien elijas |
+| Código de Barras con Peluca | Personajes hechos con franjas de colores, de la cabeza a los pies: decir quién es o de dónde sale |
 | Encuentra al Infiltrado | Cuatro fotos de actores y una peli: marcar al que no trabajó ahí |
 | ¿Quién lo Dijo? | Una frase y cuatro escenas parecidas: elegir en cuál se dice, y después verla |
 | Cronología de Videoclub | Ordenar cuatro pelis por año |
@@ -73,7 +74,7 @@ Todo está en `public/js/contenido.js`: pelis, emojis, tramas, escenas para dobl
 
 **Personajes a medida**: `public/personaje.html` arma la ficha con colores y accesorios y la guarda en el dispositivo que la creó. Los accesorios están en `public/js/munecos.js`, hechos con formas simples de three.js: para sumar uno alcanza con agregarle una línea.
 
-Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los elencos de Encuentra al Infiltrado y las frases de ¿Quién lo Dijo? están en `public/js/elencos.js`; las fotos de actores se piden en el momento a Wikipedia (solo las de licencia libre) y se muestra quién las sacó.
+Los nombres y el orden de las casillas están en `public/js/casillas.js`. Los personajes de Código de Barras con Peluca están en `public/js/barras.js`, una línea por personaje. Los elencos de Encuentra al Infiltrado y las frases de ¿Quién lo Dijo? están en `public/js/elencos.js`; las fotos de actores se piden en el momento a Wikipedia (solo las de licencia libre) y se muestra quién las sacó.
 
 ## Música, video y derechos
 
