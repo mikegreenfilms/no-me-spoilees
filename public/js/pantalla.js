@@ -4,7 +4,7 @@ import { Mundo } from './mundo.js'; import { FICHAS, verDe, tinteDe } from './ba
 import { Ritmo, NIVELES } from './rendimiento.js'; import { TIPOS, TABLERO, META } from './casillas.js'; import { icono, iconoCanvas } from './iconos.js';
 import { RedPantalla } from './red.js'; import { SalaTV, puenteCelular } from './sala.js'; import * as M from './media.js'; import { son, activarSonido, silenciar, musicaOn, bajarMusica, congelarSonido } from './sonido.js';
 import { pon as setTimeout, saca as clearTimeout, ahora, congela } from './tiempo.js';
-import { FRASES } from './contenido.js'; import { RETOS, retoParaBot, sinVideoCambio } from './retos.js';
+import { FRASES } from './contenido.js'; import { guia, vinetas } from './guias.js'; import { RETOS, retoParaBot, sinVideoCambio } from './retos.js';
 const $ = s => document.querySelector(s), param = new URLSearchParams(location.search);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const azar = l => l[Math.random() * l.length | 0], mezcla = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -18,7 +18,7 @@ const yo = id => G.jug.find(j => j.id === id), rivales = J => G.jug.filter(j => 
 let sec = 0; const pend = new Map();
 const red = new RedPantalla({
   alSala: c => { $('#codigo').textContent = c; pintarQR(c); }, alEstado: ok => { if (!ok && G.fase !== 'carga') locutor('Se cortó la conexión con el servidor. Reintentando…'); },
-  alConecta: id => { const j = yo(id); j ? sueltos.delete(id) : sueltos.add(id); if (j) { j.vivo = true; estado(); reenviar(j); pintar(); if (G.pausada) avisaPausa(j); } else pidePerfil(id); },
+  alConecta: id => { const j = yo(id); j ? sueltos.delete(id) : sueltos.add(id); if (j) { j.vivo = true; estado(); reenviar(j); mandaAyuda(j); pintar(); if (G.pausada) avisaPausa(j); } else pidePerfil(id); },
   alDesconecta: id => { sueltos.delete(id); const j = yo(id); if (!j) return; j.vivo = false; if (G.fase === 'lobby') { G.jug.splice(G.jug.indexOf(j), 1); mundo.saca(id); if (G.primero === id) { G.primero = G.jug.find(x => !x.bot)?.id; const p = yo(G.primero); if (p) enviar(p, base(p)); } libres(); } estado(); pintar(); },
   alMsg: (id, m) => { try { llega(id, m || {}); } catch (e) { console.error(e); } },
 });
@@ -46,7 +46,7 @@ function llega(id, m) {
   const j = yo(id);
   if (m.k === 'perfil') { if (j) return; const mio = m.look ? limpiaLook(m.look) : null, f = mio ? mio.f : m.ficha | 0; if (G.jug.length >= ajustes.max || f < 0 || f > 7 || !mio && cuenta(f) >= cupo()) return pidePerfil(id); return sumar({ id, nombre: String(m.nombre || '').trim().slice(0, 12) || FICHAS[f].n, ficha: f, look: mio || (cuenta(f) ? gemela(f) : null), propio: !!mio }); }
   if (!j) return;
-  if (m.k === 'pausa') return pausar(j.nombre); if (m.k === 'seguir') return seguir(); if (m.k === 'menu') return id === G.primero && (G.pausada || G.fase === 'fin') ? terminar() : null; if (G.pausada) return;
+  if (m.k === 'pausa') return pausar(j.nombre); if (m.k === 'repaso') return pausar(j.nombre, j); if (m.k === 'seguir') return seguir(); if (m.k === 'menu') return id === G.primero && (G.pausada || G.fase === 'fin') ? terminar() : null; if (G.pausada) return;
   if (m.k === 'empezar' && G.fase === 'lobby' && id === G.primero) return empezar();
   if (m.k === 'otra' && G.fase === 'fin') return volverAlLobby();
   if (m.k === 'reaccion') return reaccion(j, m.v | 0);
@@ -61,7 +61,7 @@ function llega(id, m) {
 function sumar({ id, nombre, ficha, bot, look = null, propio = false }) {
   if (G.jug.some(x => x.nombre.toLowerCase() === nombre.toLowerCase())) nombre = (nombre.slice(0, 10) + ' ' + (G.jug.length + 1));
   const tarde = G.fase === 'juego', j = { id, nombre, ficha, look, propio, bot, vivo: true, pos: tarde ? Math.min(...G.jug.map(x => x.pos)) : 0, pops: 1, st: { gana: 0, pierde: 0, roba: 0, atras: 0, risas: 0 } }; G.jug.push(j); sueltos.delete(id); if (!bot && !G.primero) G.primero = id;
-  mundo.entra(id, verDe(j), j.pos, nombre); libres(); if (G.fase === 'lobby' && !bot) locutor(`¡${nombre} ya está en la sala!`); espera(j); estado(); pintar(); if (G.pausada) avisaPausa(j); if (tarde) locutor(`${nombre} llegó tarde a la función. Pidan permiso y que pase.`); G.jug.forEach(x => x !== j && G.fase === 'lobby' && enviar(x, base(x)));
+  mundo.entra(id, verDe(j), j.pos, nombre); libres(); if (G.fase === 'lobby' && !bot) locutor(`¡${nombre} ya está en la sala!`); espera(j); estado(); mandaAyuda(j); pintar(); if (G.pausada) avisaPausa(j); if (tarde) locutor(`${nombre} llegó tarde a la función. Pidan permiso y que pase.`); G.jug.forEach(x => x !== j && G.fase === 'lobby' && enviar(x, base(x)));
 }
 const cara = j => `<img src="${mundo.fotos.de(verDe(j))}" alt="">`, popSVG = iconoCanvas('pop', 64).toDataURL();
 export function pintar() {
@@ -85,6 +85,19 @@ export const frase = (k, j) => azar(FRASES[k]).replace('{j}', j.nombre);
 const CLAROS = ['#ffb81c', '#ff8fcb'];
 async function cartel(tipo, extra) { const t = TIPOS[tipo], a = $('#anuncio'); a.hidden = false; a.innerHTML = `<div class="cartel ${CLAROS.includes(t.col) ? 'claro' : ''}" style="--col:${t.col}"><canvas width="400" height="400"></canvas><div><h2>${t.n}</h2><p>${esc(extra || t.d)}</p></div></div>`; icono(a.querySelector('canvas').getContext('2d'), tipo, 200, 200, 370); son(t.g === 'castigo' ? 'castigo' : 'premio'); decir(t.n + '. ' + (extra || t.d)); await pausa(3900); a.firstChild.classList.add('sale'); await pausa(280); a.hidden = true; }
 export async function golpe(t, sub = '', ms = 1700) { const a = $('#anuncio'); a.hidden = false; a.innerHTML = `<div class="golpe relieve">${esc(t)}<small>${esc(sub)}</small></div>`; if (sub) decir(sub); await pausa(ms); a.hidden = true; }
+
+// ================= «qué hay que hacer»: la ventana que explica cada casilla la primera vez =================
+const opGuia = () => ({ completo: completo(), paso: G.largo === 'extendida' ? 1 : 2 }), mandaAyuda = j => aviso(j, { t: 'ayuda', tipo: G.ayuda || null, op: opGuia() }); // qué casilla puede repasar cada celular
+export const ayuda = tipo => { if (tipo === G.ayuda) return; G.ayuda = tipo; G.jug.forEach(mandaAyuda); };
+const hojaGuia = (x, pie) => `<div class="hojaGuia carton" style="--col:${x.col}"><header class="${CLAROS.includes(x.col) ? 'claro' : ''}"><canvas width="200" height="200"></canvas><h2>${x.n}</h2><b>${x.clase}</b></header>${vinetas(x)}<footer>${pie}</footer></div>`, iconoGuia = (e, tipo) => icono(e.querySelector('canvas').getContext('2d'), tipo, 100, 100, 184);
+export async function explica(j, tipo) {
+  const lee = !j.bot && j.vivo ? j : G.jug.find(x => !x.bot && x.vivo); if ((G.vistas ||= []).includes(tipo) || !lee) return ayuda(tipo); ayuda(null);
+  const op = opGuia(), x = guia(tipo, op), e = $('#guia'); let tocado = false; G.jug.forEach(r => r !== lee && enviar(r, { v: 'guia', tipo, op, de: lee.nombre, n: 0 }));
+  e.innerHTML = hojaGuia(x, `<p>${esc(lee.nombre)}, leé tranqui y tocá <b>¡Entendido!</b> en tu celular.</p><button class="boton v">Continuar</button>`); iconoGuia(e, tipo); e.hidden = false; son('claqueta'); decir([x.n, ...x.pasos, x.gana].join('. '));
+  const b = e.querySelector('button'); b.onclick = () => { tocado = true; son('clic'); cancelar(lee); }; b.focus({ preventScroll: true });
+  const v = await pedir(lee, { v: 'guia', tipo, op, mio: true }, { seg: 150 }); if (v !== null || tocado) G.vistas.push(tipo); // si se acabó la espera sin que nadie la aceptara, la próxima vez se explica de nuevo
+  e.hidden = true; e.innerHTML = ''; todosEsperan(''); ayuda(tipo);
+}
 
 // ================= la "pantalla de cine" de los desafíos =================
 // Fotograma Miope: cuánto se desenfoca (en % del ancho del video, al empezar y al final) y cuánto se aclara, según la luz de la escena
@@ -141,9 +154,9 @@ async function turno(j) {
   }
 }
 async function caer(j) { // devuelve true si tira de nuevo
-  let tipo = TABLERO[j.pos]; const t = TIPOS[tipo]; if (!t || tipo === 'salida') return false;
-  if (t.g === 'desafio') { const v0 = tipo; if (j.bot && !G.dev) tipo = retoParaBot(tipo); const soloBots = G.jug.every(x => x === j || x.bot); if (tipo === 'contala' && soloBots) tipo = 'tia'; if (!await puedeVideo()) tipo = sinVideoCambio(tipo, j.bot && !G.dev); const antes = tipo; tipo = enSuLugar(tipo); if (j.bot && !G.dev) tipo = enSuLugar(retoParaBot(tipo)); if (tipo !== v0 && antes !== tipo) await cartel(v0, `Con lo que eligieron para esta sala no alcanza: se juega «${TIPOS[tipo].n}».`); else await cartel(v0, tipo !== v0 ? (j.bot ? `Eso los bots no lo saben hacer: juega «${TIPOS[tipo].n}».` : v0 === 'contala' ? `Los bots no saben contar pelis: jugás «${TIPOS[tipo].n}».` : `Acá no hay video: jugás «${TIPOS[tipo].n}».`) : tipo === 'cinco' && !completo() ? 'Cinco personajes de este título en 30 segundos.' : ''); const r = await RETOS[tipo](j); await premiar(j, r); return false; }
-  const f = cedula(j); if (tipo !== 'prenda' && tipo !== 'riesgo') await cartel(tipo); if (t.g === 'castigo') { f.estado = 'triste'; }
+  let tipo = TABLERO[j.pos]; const t = TIPOS[tipo]; if (!t || tipo === 'salida') return false; if (G.vistas?.includes(tipo)) ayuda(tipo);
+  if (t.g === 'desafio') { const v0 = tipo; if (j.bot && !G.dev) tipo = retoParaBot(tipo); const soloBots = G.jug.every(x => x === j || x.bot); if (tipo === 'contala' && soloBots) tipo = 'tia'; if (!await puedeVideo()) tipo = sinVideoCambio(tipo, j.bot && !G.dev); const antes = tipo; tipo = enSuLugar(tipo); if (j.bot && !G.dev) tipo = enSuLugar(retoParaBot(tipo)); if (tipo !== v0 && antes !== tipo) await cartel(v0, `Con lo que eligieron para esta sala no alcanza: se juega «${TIPOS[tipo].n}».`); else await cartel(v0, tipo !== v0 ? (j.bot ? `Eso los bots no lo saben hacer: juega «${TIPOS[tipo].n}».` : v0 === 'contala' ? `Los bots no saben contar pelis: jugás «${TIPOS[tipo].n}».` : `Acá no hay video: jugás «${TIPOS[tipo].n}».`) : tipo === 'cinco' && !completo() ? 'Cinco personajes de este título en 30 segundos.' : ''); await explica(j, tipo); const r = await RETOS[tipo](j); await premiar(j, r); return false; }
+  const f = cedula(j), ya = G.vistas?.includes(tipo); if (tipo !== 'prenda') await cartel(tipo); if (!j.bot || ya) await explica(j, tipo); if (t.g === 'castigo') { f.estado = 'triste'; }
   switch (tipo) {
     case 'spoiler': { const d = await tirarDado(j, 1, { titulo: 'Tirá para retroceder', nota: 'Lo que salga, lo volvés.' }); await golpe('−' + d.total, `${j.nombre} no quería saber ese dato.`, 1300); mundo.guardarDados(); await mover(j, -d.total); break; }
     case 'tanda': j.pierde = true; break; case 'sombrero': j.sombrero = true; break;
@@ -152,7 +165,7 @@ async function caer(j) { // devuelve true si tira de nuevo
     case 'colado': { const ad = G.jug.filter(x => x !== j && x.pos > j.pos).sort((a, b) => a.pos - b.pos)[0]; if (!ad) { locutor('Ya vas primero. El sobretodo te da 2 casilleros.'); await mover(j, 2); } else await cambiar(j, ad); break; }
     case 'prenda': { const { PRENDAS } = await import('./contenido.js'); j.prenda = azar(PRENDAS); j.desde = G.rondas; j.gritos = null; await cartel(tipo, `${j.nombre}: ${j.prenda}. Dura hasta tu próximo turno.`); estado(); todosEsperan(''); break; }
     case 'pop': j.pops += 2; mundo.estallar(f.raiz.position, 'pop', 40); break; case 'alfombra': f.estado = 'fiesta'; await pausa(700); await mover(j, 3); break; case 'doble': return true;
-    case 'riesgo': { await cartel(tipo); todosEsperan(`${j.nombre} está pensando si se anima`, j); const r = await pedir(j, { v: 'opciones', titulo: '¿Hacés vos la escena de riesgo?', ops: ['Me animo: par +6, impar −4', 'Me bajo: avanzo 1'] }, { seg: 20, bot: () => ({ v: Math.random() < .7 ? 0 : 1 }) }); if (r !== 0) { locutor(`${j.nombre} llamó al doble. Avanza 1, sin aplausos.`); await mover(j, 1); break; } const d = await tirarDado(j, 1, { titulo: 'Par +6, impar −4' }), par = d.total % 2 === 0; await golpe(par ? '¡+6!' : '−4', par ? 'Toma única. Impecable.' : 'Se comió el decorado.', 1500); son(par ? 'gana' : 'pierde'); mundo.guardarDados(); await mover(j, par ? 6 : -4); break; }
+    case 'riesgo': { todosEsperan(`${j.nombre} está pensando si se anima`, j); const r = await pedir(j, { v: 'opciones', titulo: '¿Hacés vos la escena de riesgo?', ops: ['Me animo: par +6, impar −4', 'Me bajo: avanzo 1'] }, { seg: 20, bot: () => ({ v: Math.random() < .7 ? 0 : 1 }) }); if (r !== 0) { locutor(`${j.nombre} llamó al doble. Avanza 1, sin aplausos.`); await mover(j, 1); break; } const d = await tirarDado(j, 1, { titulo: 'Par +6, impar −4' }), par = d.total % 2 === 0; await golpe(par ? '¡+6!' : '−4', par ? 'Toma única. Impecable.' : 'Se comió el decorado.', 1500); son(par ? 'gana' : 'pierde'); mundo.guardarDados(); await mover(j, par ? 6 : -4); break; }
   }
   f.estado = 'quieto'; pintar(); estado(); await pausa(400); return false;
 }
@@ -171,8 +184,8 @@ async function empezar(sigue) {
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
   await golpe('¡ACCIÓN!', 'El primero que cae justo en el centro se queda con el Pop de Oro', 2400);
   while (true) {
-    const j = G.jug[G.turno]; guardar(); if (j.vivo || j.bot || G.jug.every(x => !x.vivo)) { try { await turno(j); } catch (e) { console.error(e); $('#cine').hidden = true; mundo.tapado = false; $('#anuncio').hidden = true; if (window.ALFALLAR) window.ALFALLAR(e); } } else { locutor(`${j.nombre} salió de la sala: salteamos su turno.`); await pausa(1600); }
-    mundo.activa = null; const f = cedula(j); if (f) f.estado = 'quieto'; await pendientes(); const g = G.jug.find(gano); if (g) return final(g);
+    const j = G.jug[G.turno]; guardar(); if (j.vivo || j.bot || G.jug.every(x => !x.vivo)) { try { await turno(j); } catch (e) { console.error(e); $('#cine').hidden = $('#guia').hidden = true; mundo.tapado = false; $('#anuncio').hidden = true; if (window.ALFALLAR) window.ALFALLAR(e); } } else { locutor(`${j.nombre} salió de la sala: salteamos su turno.`); await pausa(1600); }
+    ayuda(null); mundo.activa = null; const f = cedula(j); if (f) f.estado = 'quieto'; await pendientes(); const g = G.jug.find(gano); if (g) return final(g);
     todosEsperan(''); G.turno++; if (G.turno >= G.jug.length) { G.turno = 0; G.rondas++; } await pausa(350);
   }
 }
@@ -182,24 +195,24 @@ async function final(j) {
   const e = $('#fin'); e.hidden = false; e.innerHTML = `<h1 class="relieve">¡${esc(j.nombre)} se lleva el Pop de Oro!</h1><div><div class="premios">${P.map(([t, x, d]) => `<div class="carton premio"><b>${t}</b>${esc(x.nombre)}: ${d}</div>`).join('')}</div><br><button class="boton v" id="otra">Otra función</button> <button class="boton c" id="cerrarFin">Cerrar la sala y volver al menú</button></div>`; $('#otra').onclick = volverAlLobby; $('#cerrarFin').onclick = terminar; decir(`${j.nombre} se lleva el Pop de Oro`); mundo.final(j.id);
 }
 function volverAlLobby() { $('#fin').hidden = true; mundo.reiniciar(); mundo.desfile = !G.solo; G.jug = G.jug.filter(j => j.vivo); for (const j of G.jug) { Object.assign(j, { pos: 0, pops: 1, pierde: 0, sombrero: 0, prenda: null, debe: 0, st: { gana: 0, pierde: 0, roba: 0, atras: 0, risas: 0 } }); mundo.entra(j.id, verDe(j), 0, j.nombre); } G.fase = 'lobby'; G.ganador = null; if (G.solo) return arrancaDemo(); document.body.classList.add('enlobby'); $('#lobby').hidden = false; mundo.mirar('lobby'); pintar(); estado(); todosEsperan(); }
-const guardar = () => { if (G.solo) return; try { sessionStorage.setItem('partida', JSON.stringify({ t: Date.now(), jug: G.jug.map(({ vista, gritos, ur, ...j }) => j), turno: G.turno, rondas: G.rondas, largo: G.largo, primero: G.primero, ajustes })); } catch {} }, borrar = () => { try { sessionStorage.removeItem('partida'); } catch {} };
+const guardar = () => { if (G.solo) return; try { sessionStorage.setItem('partida', JSON.stringify({ t: Date.now(), jug: G.jug.map(({ vista, gritos, ur, ...j }) => j), turno: G.turno, rondas: G.rondas, largo: G.largo, primero: G.primero, vistas: G.vistas, ajustes })); } catch {} }, borrar = () => { try { sessionStorage.removeItem('partida'); } catch {} };
 
 // ================= pausa =================
 const CHISTES = ['Vayan al baño ahora o callen para siempre.', 'El que se levanta pierde la butaca.', 'Aprovechen para rellenar el pop.', 'Nadie spoilee mientras tanto.'];
-const avisaPausa = j => aviso(j, { t: 'pausa', on: !!G.pausada, por: G.pausada || '', jefe: j.id === G.primero });
+const avisaPausa = j => aviso(j, { t: 'pausa', on: !!G.pausada, por: G.pausada || '', jefe: j.id === G.primero, ...(G.pausada && G.repasa && { repasa: G.repasa === j.id ? 'yo' : 'otro' }) });
 function congelarTodo(si) { congela(si); mundo.congelado = si; M.congelar(si); congelarSonido(si); si ? cine.vista?.pause() : cine.vista?.play(); try { si ? speechSynthesis.pause() : speechSynthesis.resume(); } catch {} document.body.classList.toggle('pausado', si); }
-function pausar(quien = 'la tele') {
-  if (G.fase !== 'juego' || G.pausada) return; if (G.sinPausa) return locutor('Un segundito: esto no se puede frenar por la mitad.');
-  G.pausada = quien; congelarTodo(true); G.jug.forEach(avisaPausa); verPausa();
+function pausar(quien = 'la tele', repasa) { // repasa: pidió que le expliquen la casilla de nuevo
+  if (G.fase !== 'juego' || G.pausada || repasa && !G.ayuda) return; if (G.sinPausa) return locutor('Un segundito: esto no se puede frenar por la mitad.');
+  G.pausada = quien; G.repasa = repasa?.id || null; congelarTodo(true); G.jug.forEach(avisaPausa); verPausa();
 }
 function verPausa(confirma) {
-  const e = $('#pausa'); e.hidden = false; e.innerHTML = confirma ? `<div class="hoja carton"><h2>¿Terminamos la función?</h2><p>La partida se pierde, la sala se cierra y salen todos los celulares. Para volver a jugar hay que crear una sala nueva.</p><div class="bots"><button class="boton v" data-p="no">No, volver al juego</button><button class="boton r" data-p="si">Sí, volver al menú</button></div></div>`
+  const e = $('#pausa'), rep = G.repasa && !confirma; e.hidden = false; e.classList.toggle('repaso', !!rep); e.innerHTML = rep ? hojaGuia(guia(G.ayuda, opGuia()), `<p><b>${esc(G.pausada)}</b> pidió un repaso. El juego está en pausa.</p><button class="boton v" data-p="no">Volver al juego</button>`) : confirma ? `<div class="hoja carton"><h2>¿Terminamos la función?</h2><p>La partida se pierde, la sala se cierra y salen todos los celulares. Para volver a jugar hay que crear una sala nueva.</p><div class="bots"><button class="boton v" data-p="no">No, volver al juego</button><button class="boton r" data-p="si">Sí, volver al menú</button></div></div>`
     : `<i class="barras"><b></b><b></b></i><h1 class="relieve">Pausa</h1><p class="chiste">${azar(CHISTES)}</p><p class="quien">Frenó ${esc(G.pausada)}</p><div class="bots"><button class="boton v" data-p="no">Volver al juego</button><button class="boton r" data-p="menu">Volver al menú</button></div>`;
-  e.onclick = ev => { const p = ev.target.dataset.p; if (p === 'no') seguir(); if (p === 'menu') verPausa(true); if (p === 'si') terminar(); }; e.querySelector('.boton').focus({ preventScroll: true });
+  if (rep) iconoGuia(e, G.ayuda); e.onclick = ev => { const p = ev.target.dataset.p; if (p === 'no') seguir(); if (p === 'menu') verPausa(true); if (p === 'si') terminar(); }; e.querySelector('.boton').focus({ preventScroll: true });
 }
-function seguir() { if (!G.pausada) return; G.pausada = null; $('#pausa').hidden = true; congelarTodo(false); G.jug.forEach(avisaPausa); }
+function seguir() { if (!G.pausada) return; G.pausada = G.repasa = null; $('#pausa').hidden = true; congelarTodo(false); G.jug.forEach(avisaPausa); }
 function terminar() { // cierra la sala para siempre y arranca de cero en el menú
-  if (G.cerrando) return; G.cerrando = true; borrar(); red.cerrar(); const e = $('#pausa'); e.hidden = false; e.innerHTML = '<h1 class="relieve">¡Fin!</h1><p class="chiste">Apagando el proyector…</p>'; window.setTimeout(() => location.reload(), 900);
+  if (G.cerrando) return; G.cerrando = true; borrar(); red.cerrar(); const e = $('#pausa'); e.hidden = false; e.classList.remove('repaso'); e.innerHTML = '<h1 class="relieve">¡Fin!</h1><p class="chiste">Apagando el proyector…</p>'; window.setTimeout(() => location.reload(), 900);
 }
 $('#bPausa').onclick = () => pausar(); addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !/INPUT|TEXTAREA/.test(e.target.tagName)) G.pausada ? seguir() : pausar(); });
 
@@ -211,7 +224,7 @@ async function abrirSala(demo) {
   if (demo) { document.body.classList.add('consim'); mundo.simula = true; mundo.medir(); G.fase = 'demo'; const s = $('#simulado'), f = s.querySelector('iframe'), mide = () => { f.style.transform = `scale(${s.clientWidth / 390})`; f.style.height = s.clientHeight / (s.clientWidth / 390) + 'px'; }; s.hidden = false; new ResizeObserver(mide).observe(s); const sum = sumar; red.local(f); f.src = 'cel.html?local=1'; const x = setInterval(() => { if (G.jug.length && G.fase === 'demo') { clearInterval(x); arrancaDemo(); } }, 300); return; }
   G.fase = 'lobby'; mundo.desfile = true; document.body.classList.add('enlobby'); $('#lobby').hidden = false; pintar();
   if (ENLINEA) { try { await red.enlinea(SalaTV); } catch (e) { console.warn(e); G.fase = 'inicio'; mundo.desfile = false; document.body.classList.remove('enlobby'); $('#lobby').hidden = true; $('#inicio').hidden = false; $('#avisoIni').textContent = 'No se pudo abrir la sala. Fijate que en esta pantalla esté iniciada tu cuenta de Claude y probá de nuevo.'; return; } } else red.servidor();
-  try { const p = JSON.parse(sessionStorage.getItem('partida') || 'null'); if (p && Date.now() - p.t < 3 * 36e5) { Object.assign(G, { jug: p.jug.map(j => ({ ...j, vivo: !!j.bot })), turno: p.turno, rondas: p.rondas, largo: p.largo, primero: p.primero }); if (p.ajustes) ajusta(p.ajustes); mundo.desfile = false; G.jug.forEach(j => mundo.entra(j.id, verDe(j), j.pos, j.nombre)); empezar(true); } } catch {}
+  try { const p = JSON.parse(sessionStorage.getItem('partida') || 'null'); if (p && Date.now() - p.t < 3 * 36e5) { Object.assign(G, { jug: p.jug.map(j => ({ ...j, vivo: !!j.bot })), turno: p.turno, rondas: p.rondas, largo: p.largo, primero: p.primero, vistas: p.vistas || [] }); if (p.ajustes) ajusta(p.ajustes); mundo.desfile = false; G.jug.forEach(j => mundo.entra(j.id, verDe(j), j.pos, j.nombre)); empezar(true); } } catch {}
 }
 const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`; let callado = false; const bs = $('#bSon'), bv = $('#bVoz');
 const pintaB = () => { bs.innerHTML = svg('<path d="M4 9v6h4l6 5V4L8 9z"/>' + (callado ? '<path d="M18 9l4 6M22 9l-4 6"/>' : '<path d="M18 8q3 4 0 8"/>')); bs.className = callado ? 'no' : ''; bv.innerHTML = svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11q0 7 7 7t7-7M12 18v3"/>' + (vozOn ? '' : '<path d="M3 3l18 18"/>')); bv.className = vozOn ? '' : 'no'; }; pintaB(); $('#bPausa').innerHTML = svg('<path d="M8 5v14M16 5v14"/>'); $('#bPan').innerHTML = svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');

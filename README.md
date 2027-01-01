@@ -29,6 +29,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 - **Pops:** todos arrancan con uno. Con 2 pops sumás +2 a tu tirada (empujón) o hacés retroceder 2 a un rival (popazo).
 - En las votaciones, el empate favorece al jugador.
 - **Pausa:** botón en la tele (o la tecla P) y en cada celular. Volver al menú termina la partida y cierra la sala; para volver a jugar hay que crear otra.
+- **Explicación de cada casilla:** la primera vez que sale una, aparece en la tele y en los celulares una ventana con dibujos que dice qué hay que hacer y cómo se gana. Arranca cuando el de turno toca «¡Entendido!» (o «Continuar» en la tele) y no vuelve a salir en esa sala. Mientras se juega la casilla, el botón rosa del celular («Soy bobo y no había entendido…») frena el juego y la muestra de nuevo.
 - **Modo desarrollador:** el botón DESARROLLADOR del menú pide una contraseña y abre un panel para jugar cualquier casilla al toque, con celulares o solo, y anotar qué cambiar. La contraseña no está en el código: se define en la variable de entorno `CLAVE_DEV` (en Render: Environment). Sin esa variable, el modo queda cerrado.
 - **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado, y ganar un desafío avanza 1 en vez de 2). En las tres se llega al Pop de Oro con el número justo; en Corto, a 6 casillas o menos se tira un solo dado para poder embocar.
 
@@ -92,6 +93,7 @@ En `contenido.js`, `LATINO` une cada título con su tráiler doblado al español
 - `server.js`: archivos, salas con código y grabaciones (en memoria, 20 minutos). No guarda datos.
 - `public/js/pantalla.js` y `retos.js`: reglas y desafíos. Corren en la pantalla grande.
 - `public/js/celular.js`: el mando. `mundo.js` y `base3d.js`: el 3D (Three.js y física de dados con cannon-es).
+- `public/js/guias.js`: los textos y dibujos de la explicación de cada casilla. Si cambian los segundos o las reglas de un desafío en `retos.js`, hay que cambiarlos también ahí.
 - `sala.js`: las salas de la versión en línea (artefacto de Claude), que no usa este servidor.
 - `herramientas/`: el arte. `1_geometria.py` calcula el espiral, `2_pintar.mjs` pinta el tablero y `4_hornear.py` modela todo en Blender (`pip install bpy`) y hornea la iluminación global con Cycles. (`pip install bpy shapely`; completo tarda unos 25 minutos. Con `--tablero` rehace solo las casillas, con `--vertices` solo la utilería y con `--ver` deja vistas previas en `/tmp` sin tocar nada.)
 

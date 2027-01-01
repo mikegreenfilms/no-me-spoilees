@@ -1,5 +1,5 @@
 // Modo desarrollador: jugar cualquier casilla al toque, sin dado ni partida. Usa los mismos desafíos y reglas que el juego real.
-import { G, mundo, avance, turno, caer, pendientes, corten, puedeVideo, sumar, seguir, terminar, BOTS, cine, media, pausa, golpe, locutor, estado, pintar, todosEsperan, cancelar, rivales, esc, azar } from './pantalla.js';
+import { G, ayuda, mundo, avance, turno, caer, pendientes, corten, puedeVideo, sumar, seguir, terminar, BOTS, cine, media, pausa, golpe, locutor, estado, pintar, todosEsperan, cancelar, rivales, esc, azar } from './pantalla.js';
 import { verDe, tinteDe } from './base3d.js'; import { DICHOS } from './elencos.js'; import { PELIS } from './contenido.js'; import { TIPOS, TABLERO } from './casillas.js'; import { icono } from './iconos.js'; import { apura } from './tiempo.js'; import { activarSonido, silenciar, musicaOn, son } from './sonido.js';
 const $ = s => document.querySelector(s), panel = $('#dev'), barra = $('#devBar');
 const GRUPOS = [['desafio', 'Desafíos'], ['castigo', 'Castigos'], ['premio', 'Premios']], LISTA = Object.keys(TIPOS).filter(t => t !== 'salida');
@@ -30,7 +30,7 @@ function elige(tipo) {
   return H.find(j => j.id === quien) || H[ult = (ult + 1) % H.length];
 }
 function empieza(n) { DEV.ocupado = n; DEV.salio = null; DEV.corto = false; panel.hidden = true; barra.hidden = false; barra.innerHTML = `<b>Prueba: ${esc(n)}</b><button class="boton r" id="cortar">Cortar y volver</button>`; $('#cortar').onclick = corta; }
-function termina() { apura(1); mundo.prisa = 1; if (DEV.corto) silenciar(silencio); document.body.classList.remove('cortando'); G.quieta = G.sinPausa = false; G.cola.length = 0; media.parar(); cine.cuenta(0); $('#cine').hidden = $('#anuncio').hidden = true; mundo.tapado = false; mundo.guardarDados(); mundo.mirar('general'); DEV.ocupado = null; barra.hidden = true; descansa(); arma(); panel.hidden = false; }
+function termina() { apura(1); mundo.prisa = 1; if (DEV.corto) silenciar(silencio); document.body.classList.remove('cortando'); G.quieta = G.sinPausa = false; G.cola.length = 0; media.parar(); cine.cuenta(0); $('#cine').hidden = $('#anuncio').hidden = $('#guia').hidden = true; ayuda(null); mundo.tapado = false; mundo.guardarDados(); mundo.mirar('general'); DEV.ocupado = null; barra.hidden = true; descansa(); arma(); panel.hidden = false; }
 function corta() { // adelanta el reloj: el modo termina solo en un instante, sin dejar celulares colgados
   if (!DEV.ocupado || DEV.corto) return; if (G.pausada) seguir(); DEV.corto = true; silencio = $('#bSon').classList.contains('no'); silenciar(true); document.body.classList.add('cortando'); barra.innerHTML = '<b>Cortando…</b>'; mundo.prisa = 12; apura(80); G.jug.forEach(cancelar);
 }
