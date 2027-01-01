@@ -29,7 +29,7 @@ export function tipoDe(ua, { toques = 0, movil } = {}) {
 export function marcaDe(ua) { for (const [r, n] of [[/Tizen|Samsung|SM-/i, 'Samsung'], [/Web0S|webOS|NetCast|\bLG/i, 'LG'], [/BRAVIA|Sony/i, 'Sony'], [/\bAFT/, 'Fire TV'], [/CrKey|Chromecast|Google ?TV/i, 'Google TV'], [/Philips/i, 'Philips'], [/VIDAA|Hisense/i, 'Hisense'], [/\bTCL/i, 'TCL'], [/MiTV|MIBOX|Xiaomi|Redmi|POCO/i, 'Xiaomi'], [/PlayStation/, 'PlayStation'], [/Xbox/, 'Xbox'], [/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Macintosh/, 'Mac'], [/Windows/, 'Windows'], [/CrOS/, 'Chromebook'], [/moto/i, 'Motorola'], [/Linux/, 'Linux']]) if (r.test(ua)) return n; return ''; }
 export function fuerza(gpu, tipo, { nucleos = 4, memoria = 8, tex = 8192 } = {}) { // 0 a 4, para empezar; después manda lo que se mide
   const n = +(/(?:Adreno[^0-9]*|Mali-[TG]?|Immortalis-G)(\d+)/i.exec(gpu) || [])[1] || 0; let f;
-  if (!tex) f = 0; else if (/SwiftShader|llvmpipe|softpipe|Basic Render|Software/i.test(gpu)) f = 0;
+  if (!tex) f = 0; else if (sinPlaca(gpu)) f = 0;
   else if (/Adreno/i.test(gpu)) f = n >= 730 ? 4 : n >= 640 ? 3 : n >= 610 ? 2 : n >= 500 ? 1 : 0;
   else if (/Immortalis/i.test(gpu)) f = 4; else if (/Mali-4|Mali-T/i.test(gpu)) f = n >= 860 ? 1 : 0;
   else if (/Mali-G/i.test(gpu)) f = n >= 710 ? 4 : n >= 610 || n === 76 || n === 77 || n === 78 ? 3 : n >= 57 && n < 100 || n === 310 ? 2 : n >= 51 ? 1 : 0;
@@ -45,27 +45,33 @@ let yo; export function equipo() { // se mira una sola vez
   if (yo) return yo; const n = navigator, ua = n.userAgent, { gpu, tex } = placa(), tipo = tipoDe(ua, { toques: n.maxTouchPoints || 0, movil: n.userAgentData?.mobile }), datos = { nucleos: n.hardwareConcurrency || 4, memoria: n.deviceMemory || 8, tex };
   return yo = { tipo, marca: tipo === 'tableta' && /Macintosh/.test(ua) ? 'iPad' : tipo === 'tele' && marcaDe(ua) === 'Linux' ? '' : marcaDe(ua), gpu, ...datos, nivel: fuerza(gpu, tipo, datos) };
 }
+// ¿El navegador usa la placa buena? 'sin': dibuja con el procesador. 'integrada': usa el video del procesador, aunque haya otra placa
+export const sinPlaca = gpu => /SwiftShader|llvmpipe|softpipe|Basic Render|Software/i.test(gpu);
+export const usaPlaca = ({ gpu, tipo }) => tipo !== 'compu' ? '' : sinPlaca(gpu) ? 'sin' : /Intel(?!.*\bArc\b)|Radeon(\(TM\))? (\d{3}M|Vega \d+ )?\s*Graphics/i.test(gpu) && !/Radeon (RX|Pro)/i.test(gpu) ? 'integrada' : '';
+export const nombrePlaca = gpu => (/^ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?(.+?)(?: \(0x\w+\))?(?: Direct3D.*| OpenGL.*|, (?:OpenGL|Vulkan|D3D|Unspecified|Version).*)?\)$/.exec(gpu)?.[1] || gpu).replace(/\((R|TM)\)/g, '').replace(/, or similar$/, '').trim();
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // ---------- regulador ----------
 // Mide cuánto tarda cada cuadro y ajusta: primero la resolución, después el nivel. Si bajar no ayuda, lo deshace: el freno era otro.
 export class Ritmo {
   constructor({ tabla = TABLERO, clave = 'tablero', aplica = () => {}, eq = equipo(), forzado } = {}) {
-    Object.assign(this, { tabla, aplica, eq, clave: 'nms-calidad-' + clave }); const g = mem.get(this.clave), vale = g && g.gpu === eq.gpu;
+    Object.assign(this, { tabla, aplica, eq, clave: 'nms-calidad2-' + clave }); try { localStorage.removeItem('nms-calidad-' + clave); } catch {} /* lo que se aprendió con el regulador anterior no sirve */ const g = mem.get(this.clave), vale = g && g.gpu === eq.gpu;
     this.manual = vale && Number.isInteger(g.manual) ? g.manual : null; this.tope = eq.tipo === 'tele' ? 3 : 4; this.nivel = forzado ?? this.manual ?? (vale && Number.isInteger(g.nivel) ? Math.max(0, Math.min(this.tope, g.nivel)) : eq.nivel); this.escala = vale && this.nivel === g.nivel && g.escala >= 0 ? Math.min(1, g.escala) : 1;
     if (forzado !== undefined && forzado !== null) this.fijo = true; this.inicial = this.nivel; this.hz = 60; this.fps = 0; this.medio = false; this.t = 0; this.espera = 2.5; this.bien = 0; this.castigo = 15; this.subio = -99; this.nada = 0; this.techo = -99; this.dura = 45; this.flojo = 0; this.huecos = 0; this.reinicia();
   }
   get q() { return this.tabla[this.nivel]; }
-  reinicia() { this.n = 0; this.suma = 0; this.largos = 0; this.min = 99; }
+  reinicia() { this.n = 0; this.suma = 0; this.min = 99; this.ms = []; }
   razon(w, h, dpr = globalThis.devicePixelRatio || 1) { // píxeles reales por píxel de página
     const [a, b] = this.q.px, area = w * h / 1e6, max = Math.min(b, area * dpr * dpr), min = Math.min(a, max); return Math.max(.4, Math.sqrt((min + (max - min) * this.escala) / Math.max(.01, area)));
   }
   pausa(s = 1.5) { this.espera = Math.max(this.espera, s); this.reinicia(); } // después de un cambio grande no se mide: siempre hay un tirón
   cuadro(ms) { // un cuadro terminado; devuelve si cambió algo
     if (this.quieto) { this.pausa(1); return false; } // tapado o en pausa: no cuenta
-    if (!(ms > 0)) return false; if (ms > 700) { if (++this.huecos < 3 || ms > 5000) { this.pausa(.8); return false; } } else this.huecos = 0; this.t += ms / 1000; // un hueco suelto es un cambio de pestaña; tres seguidos, un equipo que no da más if (this.espera > 0) { this.espera -= ms / 1000; return false; }
-    this.n++; this.suma += ms; this.min = Math.min(this.min, ms); if (this.suma < 1200 || this.n < 4) return false;
-    const fps = this.fps = this.n * 1000 / this.suma; const m = this.min; this.reinicia(); if (m < 12 && fps > 62) this.hz = Math.min(144, Math.max(this.hz, Math.round(fps))); if (this.fijo) return false; return this.decide(fps);
+    if (!(ms > 0)) return false; if (ms > 700) { if (++this.huecos < 3 || ms > 5000) { this.pausa(.8); return false; } } else this.huecos = 0; this.t += ms / 1000; // un hueco suelto es un cambio de pestaña; tres seguidos, un equipo que no da más
+    if (this.espera > 0) { this.espera -= ms / 1000; return false; }
+    this.n++; this.suma += ms; this.min = Math.min(this.min, ms); this.ms.push(ms); if (this.suma < 1200 || this.n < 4) return false;
+    const o = this.ms.sort((a, b) => a - b), med = o[o.length >> 1], sin = o.length > 12 ? o.filter((x, i) => x < med * 3 || i < o.length * .92) : o; // un tirón suelto (un video que carga, otra pestaña) no es falta de placa: no cuenta
+    const fps = this.fps = sin.length * 1000 / sin.reduce((a, b) => a + b, 0); const m = this.min; this.reinicia(); if (m < 12 && fps > 62) this.hz = Math.min(144, Math.max(this.hz, Math.round(fps))); if (this.fijo) return false; return this.decide(fps);
   }
   decide(fps) {
     const meta = this.medio ? 30 : 60, piso = this.manual !== null ? this.manual : 0;

@@ -30,6 +30,7 @@ Sin https igual se juega: en el doblaje, el celular te deja grabar con su app de
 - En las votaciones, el empate favorece al jugador.
 - **Pausa:** botón en la tele (o la tecla P) y en cada celular. Volver al menú termina la partida y cierra la sala; para volver a jugar hay que crear otra.
 - **Explicación de cada casilla:** la primera vez que sale una, aparece en la tele y en los celulares una ventana con dibujos que dice qué hay que hacer y cómo se gana. Arranca cuando el de turno toca «¡Entendido!» (o «Continuar» en la tele) y no vuelve a salir en esa sala. Mientras se juega la casilla, el botón rosa del celular («Soy bobo y no había entendido…») frena el juego y la muestra de nuevo.
+- **Locutor:** se prende con el botón del micrófono en la tele y queda recordado. El cartel de cada casilla espera a que termine de hablar y 3 segundos más; en la explicación va marcando el dibujo que lee. Usa las voces en español del equipo (`public/js/voz.js`) y prefiere las rioplatenses.
 - **Modo desarrollador:** el botón DESARROLLADOR del menú pide una contraseña y abre un panel para jugar cualquier casilla al toque, con celulares o solo, y anotar qué cambiar. La contraseña no está en el código: se define en la variable de entorno `CLAVE_DEV` (en Render: Environment). Sin esa variable, el modo queda cerrado.
 - **Duración:** Corto (2 dados), Largometraje (1 dado) o Versión extendida (1 dado, y ganar un desafío avanza 1 en vez de 2). En las tres se llega al Pop de Oro con el número justo; en Corto, a 6 casillas o menos se tira un solo dado para poder embocar.
 
@@ -103,9 +104,11 @@ Si la compu anda lenta, abrí `http://localhost:3000/?liviano`.
 
 ## Rendimiento: el juego se adapta solo
 
-`public/js/rendimiento.js` reconoce si es una tele, una compu, un celular, una tableta o una consola, mira la placa de video y elige un nivel de imagen para arrancar (Mínima, Fluida, Equilibrada, Alta o Máxima). Después mide cada cuadro mientras se juega: si no llega a 60 por segundo baja primero la resolución y después el nivel; si sobra, sube. Si bajar no ayuda, lo deshace. Lo aprendido queda guardado en ese equipo.
+`public/js/rendimiento.js` reconoce si es una tele, una compu, un celular, una tableta o una consola, mira la placa de video y elige un nivel de imagen para arrancar (Mínima, Fluida, Equilibrada, Alta o Máxima). Después mide cada cuadro mientras se juega: si no llega a 60 por segundo baja primero la resolución y después el nivel; si sobra, sube. Si bajar no ayuda, lo deshace. Lo aprendido queda guardado en ese equipo. Después de cada cambio espera un momento antes de volver a medir, y los tirones sueltos no cuentan.
 
 - En la tele o la compu, el botón del velocímetro (arriba a la derecha) muestra qué detectó y permite fijar la calidad a mano. Para probar: `?calidad=0` a `?calidad=4`.
+- Si en una compu el navegador dibuja con el procesador o con el video integrado, el menú avisa y ese mismo panel explica cómo hacer que use la placa buena.
+- `public/js/revelado.js` hace el suavizado, el brillo y el color en una sola pasada. Las sombras se rehacen cuadro por medio.
 - Mientras un desafío tapa el tablero, el 3D no se dibuja.
 - Los niveles bajos usan `fichas-l.glb` y `tablero-m.webp`, que salen de `5_fichas.py` y `2_pintar.mjs` junto con los originales.
 

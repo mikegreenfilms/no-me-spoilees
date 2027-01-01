@@ -1,10 +1,7 @@
 // El mundo 3D de la pantalla grande: tablero horneado en Blender, fichas, dados con física, cámara y partículas.
 import * as C from '../vendor/cannon-es.js';
 import { THREE, Elenco, Reloj, E, glb, ruta, ambiente, amort, lerp, crearDado, Fotos, NORMAL, mancha } from './base3d.js'; import { bucle } from './rendimiento.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Revelado } from './revelado.js';
 import { iconoCanvas, kit, C as COL } from './iconos.js';
 import { TABLERO, TIPOS } from './casillas.js';
 import { son } from './sonido.js';
@@ -14,7 +11,7 @@ export class Mundo extends Reloj {
   constructor(cv, ritmo) { super(); this.cv = cv; this.ritmo = ritmo; this.fichas = new Map(); this.part = []; this.ondas = []; this.tiembla = 0; this.brilloCel = []; this.vista = 'lobby'; this.desfile = false; }
   async cargar(avance = () => {}) {
     const Q = this.ritmo.q, chica = Q.liviano || this.ritmo.eq.tex < 4096, r = this.r = new THREE.WebGLRenderer({ canvas: this.cv, antialias: !!Q.directo && Q.aa > 0, powerPreference: 'high-performance' });
-    r.setPixelRatio(this.ritmo.razon(innerWidth, innerHeight)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.setClearColor('#5b1030');
+    r.setPixelRatio(this.ritmo.razon(innerWidth, innerHeight)); r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping; r.setClearColor('#5b1030');
     const e = this.e = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(36, 1, .5, 160); this.obj = V(0, 1, 0); this.cam.position.set(0, 30, 60);
     let n = 0; const T = 9, paso = p => p.then(x => (avance(++n / T), x)), tl = new THREE.TextureLoader(), tex = (f, srgb = true) => paso(tl.loadAsync(ruta(f)).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = f === 'piso.webp'; t.anisotropy = Math.min(Q.aniso, r.capabilities.getMaxAnisotropy()); return t; }));
     const [T0, H, tab, esc, fic, tro, lam, luz, pis] = await Promise.all([paso(fetch(ruta('tablero.json')).then(x => x.json())), paso(fetch(ruta('horneado.json')).then(x => x.json())), paso(glb('tablero.glb')), paso(glb('escena.glb')), paso(glb(Q.liviano ? 'fichas-l.glb' : 'fichas.glb')), paso(glb('trofeo.glb')), tex(chica ? 'tablero-m.webp' : 'tablero.webp'), tex('luz.webp'), tex('piso.webp')]);
@@ -43,7 +40,7 @@ export class Mundo extends Reloj {
     // aro que marca de quién es el turno
     this.aro = new THREE.Mesh(new THREE.TorusGeometry(.62, .06, 12, 56), new THREE.MeshBasicMaterial({ color: '#fff' })); this.aro.rotation.x = Math.PI / 2; this.aro.visible = false; e.add(this.aro);
     this.prepararParticulas(); this.armar();
-    const med = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(this.ritmo.razon(w, h)); r.setSize(w, h, false); if (this.comp) { this.comp.setPixelRatio(r.getPixelRatio()); this.comp.setSize(w, h); } this.elenco.trama.value = 4 * r.getPixelRatio(); this.cam.aspect = w / h; if (this.simula) this.cam.setViewOffset(w, h, w > 760 ? w * .125 : 0, w > 760 ? 0 : h * .26, w, h); this.cam.updateProjectionMatrix(); }; addEventListener('resize', med); med(); this.medir = med;
+    const med = () => { const w = innerWidth, h = innerHeight, k = this.ritmo.razon(w, h); if (this.medido !== w + ',' + h + ',' + k) { this.medido = w + ',' + h + ',' + k; r.setPixelRatio(k); r.setSize(w, h, false); } this.comp?.medida(this.cv.width, this.cv.height); this.elenco.trama.value = 4 * r.getPixelRatio(); this.cam.aspect = w / h; if (this.simula) this.cam.setViewOffset(w, h, w > 760 ? w * .125 : 0, w > 760 ? 0 : h * .26, w, h); this.cam.updateProjectionMatrix(); }; addEventListener('resize', med); med(); this.medir = med;
     this.ritmo.aplica = nivel => { if (nivel) this.armar(); med(); }; this.calienta(); let ult = 0;
     bucle(r, this.ritmo, dt => {
       this.ritmo.quieto = !!(this.tapado || this.congelado || document.hidden); const D = this.congelado ? 0 : dt * (this.prisa || 1), n = Math.max(1, Math.ceil(D / .034)); for (let i = 0; i < n; i++) this.cuadro(D / n); // en un equipo lento el juego no va en cámara lenta: da más pasos por cuadro
@@ -51,12 +48,12 @@ export class Mundo extends Reloj {
     });
   }
   armar() { // pone en marcha lo que corresponde al nivel actual
-    const { r, ritmo: { q } } = this; if (this.comp) { this.comp.passes.forEach(p => p.dispose?.()); this.comp.dispose(); this.comp = null; }
-    if (!q.directo) { this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: q.aa })); this.comp.addPass(new RenderPass(this.e, this.cam)); if (q.brillo) this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .5, 1.5)); this.comp.addPass(new OutputPass()); }
+    const { r, ritmo: { q } } = this; if (this.comp) { this.comp.suelta(); this.comp = null; } r.shadowMap.needsUpdate = true;
+    if (!q.directo) this.comp = new Revelado(r, this.e, this.cam, q);
     const s = this.sol; if (s.castShadow !== q.sombra > 0) s.castShadow = q.sombra > 0; if (q.sombra && s.shadow.mapSize.x !== q.sombra) { s.shadow.mapSize.set(q.sombra, q.sombra); s.shadow.map?.dispose(); s.shadow.map = null; }
     this.haces.forEach(h => h.visible = q.haces); for (const f of this.fichas.values()) f.mancha.visible = !q.sombra;
   }
-  dibuja() { this.comp ? this.comp.render() : this.r.render(this.e, this.cam); }
+  dibuja() { if (this.par = !this.par) this.r.shadowMap.needsUpdate = true; /* las sombras se rehacen cuadro por medio: no se nota y cuestan la mitad */ this.comp ? this.comp.dibuja() : this.r.render(this.e, this.cam); }
   calienta() { // dibuja una vez todo lo que va a aparecer después, con la pantalla de carga puesta: así no hay tirones la primera vez
     const f = this.elenco.crear(0), S = Object.values(this.mp).flat().map((m, i) => { const s = new THREE.Sprite(m); s.position.set(i % 8 - 4, 3, (i >> 3) - 2); return s; }), o = [f.raiz, ...S], c = this.cam.position.clone(); f.raiz.position.set(0, .5, 9); this.e.add(...o); this.dados.forEach((d, i) => { d.visible = true; d.position.set(i * 2 - 1, 1, 18); }); this.aro.visible = true; this.onda(V(0, 1, 6), '#fff');
     this.cam.position.set(0, 30, 26); this.cam.lookAt(0, .2, 1.2); this.dibuja(); this.cam.position.copy(c); this.e.remove(...o); this.dados.forEach(d => d.visible = false); this.aro.visible = false; this.ritmo.pausa(3);
